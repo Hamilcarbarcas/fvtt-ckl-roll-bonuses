@@ -1,4 +1,4 @@
-import { MODULE_NAME } from './consts.mjs';
+import { HIDE_TAG_FLAG, MODULE_NAME, TAG_NAME_FLAG } from './consts.mjs';
 import { registerGlobalBonuses } from './global-bonuses/_init-global-bonuses.mjs';
 import { BaseBonus } from './targeted/bonuses/_base-bonus.mjs';
 import { BaseConditionalBonus } from './targeted/bonuses/conditional-bonuses.mjs/_base-conditional-bonus.mjs';
@@ -18,6 +18,15 @@ initSources();
 // doing this here because they also register extra sources
 registerGlobalBonuses();
 
+/**
+ * LOCAL: drop a trailing source tag like " (astora)" or " (magic equipment)" from a bonus or
+ * target label for the compact item-hint tags. The full label stays in the bonus picker.
+ *
+ * @param {string} label
+ * @returns {string}
+ */
+const hintLabel = (label) => label?.replace(/\s*\([^()]*\)\s*$/, '') || label;
+
 registerItemHint((hintcls, actor, item, _data) => {
     if (!actor || item?.actor !== actor) {
         return;
@@ -32,18 +41,10 @@ registerItemHint((hintcls, actor, item, _data) => {
     item[MODULE_NAME].targets.forEach((targetType) => {
         const hints = targetType.getHints(item);
         if (hints?.length) {
-            targetSourceHints.push([...new Set([targetType.label, ...hints])].join('\n'));
+            targetSourceHints.push([...new Set([hintLabel(targetType.label), ...hints])].join('\n'));
         }
     });
-    if (targetSourceHints.length) {
-        allHints.push(hintcls.create(
-            localize('targets'),
-            [],
-            { hint: targetSourceHints.join('\n\n') },
-        ));
-    }
-
-    /** @type {Hint[]} */
+    /** @type {{label: string, hints: string[]}[]} */
     const bonusSourceHints = [];
     // register hints on bonus source
     item[MODULE_NAME].bonuses.forEach((bonusType) => {
@@ -53,14 +54,34 @@ registerItemHint((hintcls, actor, item, _data) => {
             if (hints.length === 1 && hints[0] === bonusType.label) {
                 hints = [];
             }
-            bonusSourceHints.push(hintcls.create(
-                bonusType.label,
-                [],
-                { hint: hints.join('\n') },
-            ));
+            bonusSourceHints.push({ label: hintLabel(bonusType.label), hints });
         }
     });
-    allHints.push(...bonusSourceHints);
+
+    // LOCAL: on a self-targeted item, its own row is where its bonuses land, so Hide drops the
+    // Targets and bonus tags there, and Tag Name merges them into one tag under that name.
+    const isSelfTarget = item[MODULE_NAME].targets.some((targetType) => targetType.sourceKey === 'self');
+    const selfTagName = isSelfTarget && /** @type {string | undefined} */ (item.getFlag(MODULE_NAME, TAG_NAME_FLAG));
+    if (isSelfTarget && item.getFlag(MODULE_NAME, HIDE_TAG_FLAG)) {
+        // no source tags
+    }
+    else if (selfTagName && (targetSourceHints.length || bonusSourceHints.length)) {
+        const hint = [
+            ...bonusSourceHints.map(({ label, hints }) => [label, ...hints].join('\n')),
+            ...targetSourceHints,
+        ].join('\n\n');
+        allHints.push(hintcls.create(selfTagName, [], { hint }));
+    }
+    else {
+        if (targetSourceHints.length) {
+            allHints.push(hintcls.create(
+                localize('targets'),
+                [],
+                { hint: targetSourceHints.join('\n\n') },
+            ));
+        }
+        bonusSourceHints.forEach(({ label, hints }) => allHints.push(hintcls.create(label, [], { hint: hints.join('\n') })));
+    }
 
     /** @type {{itemName: string, bonusName: string, hints: string[]}[]} */
     const bonusHints = [];
@@ -69,12 +90,17 @@ registerItemHint((hintcls, actor, item, _data) => {
         item,
         (bonusType, sourceItem) => {
             if (bonusType.skipTargetedHint) return;
+            if (sourceItem.getFlag(MODULE_NAME, HIDE_TAG_FLAG)) return;
             let hints = bonusType.getHints(sourceItem, item);
             if (hints?.length) {
                 if (hints.length === 1 && hints[0] === bonusType.label) {
                     hints = [];
                 }
-                bonusHints.push({ itemName: sourceItem.name, bonusName: bonusType.label, hints });
+                bonusHints.push({
+                    itemName: sourceItem.getFlag(MODULE_NAME, TAG_NAME_FLAG) || sourceItem.name,
+                    bonusName: hintLabel(bonusType.label),
+                    hints,
+                });
             }
         },
         { skipGenericTarget: true }

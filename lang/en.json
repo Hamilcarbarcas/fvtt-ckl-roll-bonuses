@@ -559,6 +559,12 @@
             "self": "Self",
             "target": "Targeted Tokens"
         },
+        "tag-name": {
+            "label": "Tag Name",
+            "tooltip": "Short name for this item's tags on the items it boosts. On a self-targeted item, also merges its own bonus tags into one. Blank uses the item name.",
+            "hide": "Hide",
+            "hide-tooltip": "Show no tag for this item on the items it boosts, or for its bonuses on its own row if it targets itself. The bonuses still apply."
+        },
         "target-toggle": {
             "all": "All",
             "any": "Any",

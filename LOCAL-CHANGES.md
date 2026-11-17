@@ -200,3 +200,102 @@ dialog.
 (`DialogValueTracker.has`), and unticking stores `false` instead of deleting the key. Found
 while designing astora-mod's two-weapon routines (its `two-weapon/DESIGN.md` §9), which tick
 or untick these boxes from code.
+
+---
+
+## 13. Item-hint tags drop the label's source suffix
+
+- **Status:** Local only
+- **Commit:** uncommitted (2026-11-15)
+- **Files:** `src/target-and-bonus-join.mjs`
+
+**Problem.** Bonuses and targets registered by other modules carry a source tag in their label
+(`Defense Bypass (magic equipment)`, `Charges (astora)`) so they can be told apart in the
+picker. The item-hint tags on the actor sheet repeat the full label, which makes each tag long.
+
+**Change.** A `hintLabel` helper strips one trailing parenthetical from the bonus or target
+label before it goes into a hint (the bonus tag itself, the Targets tooltip, and the bonus lines
+in the targeted-item tooltip). The picker still shows the full label. Item names, such as
+`Finesse Training Agile Bonus (lvl 3)`, are untouched. Local only because upstream has no
+parenthesized labels.
+
+---
+
+## 14. Tag Name for a bonus source
+
+- **Status:** Needs review
+- **Commit:** uncommitted (2026-11-15)
+- **Files:** `src/consts.mjs`, `src/handlebars-handlers/add-bonus-to-item-sheet.mjs`, `styles/item-sheet.css`,
+  `src/target-and-bonus-join.mjs`, `lang/en.json`
+
+**Problem.** An item that boosts other items shows up on each of them as a tag named after the
+source item, such as `Finesse Training Agile Bonus (lvl 3)` on every weapon. Long item names make
+those rows wrap.
+
+**Change.** A source item with bonuses gets a **Tag Name** text field at the bottom of its Roll
+Bonuses section (Advanced tab), stored as `flags.ckl-roll-bonuses.tag-name`. When set, the tags
+on targeted items use it in place of the item name; blank falls back to the name. The input has
+no `name` attribute and saves itself on change, so the V1 sheet's submit-on-close never stamps
+an empty flag onto items. Two sources given the same Tag Name share one tag, with both tooltips
+merged.
+
+A **Hide** checkbox beside the field (`flags.ckl-roll-bonuses.hide-tag`) drops this item's tag
+from the items it targets entirely; the bonuses still apply, and the item's own tags on its own
+row are unaffected. While checked, the Tag Name field is disabled. Also saves itself, with no
+`name` attribute.
+
+On a **self-targeted** item (Target: This Item), whose own row is where its bonuses land, both
+controls also act on that row's source tags: Hide drops the Targets tag and every bonus tag,
+and a Tag Name merges them into one tag under that name, its tooltip listing each bonus with
+its hints and then the targets. Without a Tag Name the row keeps separate tags. Warnings
+(missing targets or bonuses) always show.
+
+## 15. Action range cache computed on first read
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-11-16)
+- **Files:** `src/main.mjs`
+
+**Problem.** `prepareItemData` computed `action.getRollData()` plus three `getRange()` calls for every
+action of every item on every data prep, to fill `action[MODULE_NAME].range`. Its only reader is
+`PositionalHelper`'s melee threat check (`src/util/positional-helper.mjs:219`), which runs only when
+flanking, shooting into melee or a range condition is evaluated. On a Fire HD 10 tablet that loop was
+about 390 ms of a 1.5 s rebuild for a 139-item character (about 26%), paid by every client on every
+update to the actor (party-tablets DESIGN § 17.3).
+
+**Change.** `range` is now a getter defined per data prep that computes `{ min, max, single }` the
+first time it is read and keeps it until the next prep (each prep replaces `action[MODULE_NAME]`). A
+read while it is being computed (the getRollData hook can be reached from inside `getRange`) gets
+`{}`, which `PositionalHelper` already treats as "first data prep" and counts as threatening, the same
+answer the old code gave before its first prep. A setter is kept so anything assigning `range` still
+works.
+
+**Reviewer notes.** Values can differ from before only in timing: they are computed from roll data at
+first read (after prep has finished) rather than mid-prep.
+
+**Measured 2026-11-16** on a Fire HD 10: a 139-item character's rebuild went from 1,474 ms to 1,022 ms
+(median of 8). The flanking, shooting-into-melee and range-condition results it feeds are not yet
+checked in play.
+
+## 16. Positional checks without a canvas (party-tablets)
+
+- **Status:** local only (depends on party-tablets; not a PR candidate as is)
+- **Commit:** uncommitted (2026-11-16)
+- **Files:** `src/util/no-canvas.mjs` (new), `src/util/positional-helper.mjs`, `src/util/flank-helper.mjs`,
+  `src/targeted/targets/conditional/is-flanking-target.mjs`, `while-adjacent-to-target.mjs`,
+  `while-sharing-square-with-target.mjs`
+
+**Problem.** party-tablets runs player tablets with no canvas. There `TokenDocument#object` is null and
+`game.scenes.viewed` is unset, so `PositionalHelper` and `FlankHelper` got null tokens (the flanking check
+threw "reading 'scene'" on every attack from a tablet) and the adjacent / sharing-square / flanking
+target conditions found no tokens.
+
+**Change.** `no-canvas.mjs` has `tokenObject(doc)` (the placeable, or without a canvas party-tablets'
+document-backed stand-in: `document`, `id`, `scene`, `actor`, `bounds`, everything the helpers read) and
+`viewedScene()` (the viewed scene, or without a canvas the scene party-tablets follows). The six call
+sites above use them in place of `.object` and `game.scenes.viewed`. With a canvas both return exactly
+what the old code read.
+
+**Measured 2026-11-16** on a Fire HD 10 tablet: distances from Kamaal's token to six tokens match the
+canvas client's to the foot (10, 20, 20, 35, 55, 65 ft); six full checks (distance, adjacent, threatens)
+took 19 ms. Flanking and the target conditions are not yet checked in play.

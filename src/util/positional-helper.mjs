@@ -3,6 +3,7 @@ import { isMelee } from './action-type-helpers.mjs';
 import { api } from './api.mjs';
 import { ifDebug } from './if-debug.mjs';
 import { localize } from './localize.mjs';
+import { tokenObject } from './no-canvas.mjs';
 
 /**
  * Cache so the console isn't spammed everytime the same invalid action is found
@@ -25,7 +26,7 @@ export class PositionalHelper {
          * @returns {TokenPF}
          */
         const toToken = (t) => (t instanceof pf1.documents.TokenDocumentPF
-            ? t.object
+            ? tokenObject(t) // LOCAL CHANGE #16
             : t);
 
         const token1 = toToken(first);

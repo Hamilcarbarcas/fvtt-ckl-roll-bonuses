@@ -1,4 +1,4 @@
-import { MODULE_NAME } from '../consts.mjs';
+import { HIDE_TAG_FLAG, MODULE_NAME, TAG_NAME_FLAG } from '../consts.mjs';
 import { api } from '../util/api.mjs';
 import { handleJournalClick } from '../util/handle-journal-click.mjs';
 import { localize } from '../util/localize.mjs';
@@ -12,6 +12,61 @@ const openDocumenation = async () => {
     const uuid = 'Compendium.ckl-roll-bonuses.roll-bonuses-documentation.JournalEntry.FrG2K3YAM1jdSxcC';
     const doc = await fromUuid(uuid);
     doc.sheet.render(true);
+}
+
+/**
+ * LOCAL: "Tag Name" row for a bonus source. No `name` attribute, so the V1 sheet's
+ * submit-on-change and submit-on-close never sweep it onto items nobody configured;
+ * it saves itself instead.
+ *
+ * @param {Element} section
+ * @param {ItemPF} item
+ * @param {boolean} canEdit
+ */
+const addTagNameField = (section, item, canEdit) => {
+    if (!item[MODULE_NAME]?.bonuses?.length) return;
+
+    const row = document.createElement('div');
+    row.classList.add('form-group', 'ckl-tag-name');
+    row.dataset.tooltip = localize('tag-name.tooltip');
+
+    const label = document.createElement('label');
+    label.textContent = localize('tag-name.label');
+
+    const fields = document.createElement('div');
+    fields.classList.add('form-fields');
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = /** @type {string} */ (item.getFlag(MODULE_NAME, TAG_NAME_FLAG) ?? '');
+    input.placeholder = item.name;
+    const hidden = !!item.getFlag(MODULE_NAME, HIDE_TAG_FLAG);
+    input.disabled = !canEdit || hidden;
+    input.addEventListener('change', async (event) => {
+        event.stopPropagation();
+        const value = input.value.trim();
+        if (value) await item.setFlag(MODULE_NAME, TAG_NAME_FLAG, value);
+        else await item.unsetFlag(MODULE_NAME, TAG_NAME_FLAG);
+    });
+
+    const hideLabel = document.createElement('label');
+    hideLabel.classList.add('checkbox');
+    hideLabel.dataset.tooltip = localize('tag-name.hide-tooltip');
+    const hide = document.createElement('input');
+    hide.type = 'checkbox';
+    hide.checked = hidden;
+    hide.disabled = !canEdit;
+    hide.addEventListener('change', async (event) => {
+        event.stopPropagation();
+        input.disabled = hide.checked;
+        if (hide.checked) await item.setFlag(MODULE_NAME, HIDE_TAG_FLAG, true);
+        else await item.unsetFlag(MODULE_NAME, HIDE_TAG_FLAG);
+    });
+    hideLabel.append(hide, ` ${localize('tag-name.hide')}`);
+
+    fields.append(input, hideLabel);
+    row.append(label, fields);
+    section.append(row);
 }
 
 /**
@@ -57,6 +112,7 @@ const addNodeToRollBonus = (itemSheetHtml, child, item, canEdit, inputType) => {
     if (!section) {
         section = createTemplate(templates.rollBonusesContainer);
         addSettingsHandler(section);
+        addTagNameField(section, item, canEdit);
         flagsContainer.before(section);
     }
 

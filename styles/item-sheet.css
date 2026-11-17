@@ -461,3 +461,13 @@ form .versatile-performance-selector .form-fields {
     height: var(--form-field-height);
     margin: 0;
 }
+
+/* LOCAL: Tag Name row. The Hide checkbox sizes to its content; the text input takes the rest. */
+#ckl-roll-bonus-container .ckl-tag-name .form-fields > input[type="text"] {
+    flex: 1 1 auto;
+}
+
+#ckl-roll-bonus-container .ckl-tag-name .form-fields > label.checkbox {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}

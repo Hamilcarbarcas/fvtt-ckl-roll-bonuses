@@ -158,15 +158,35 @@ function prepareItemData(wrapped, final) {
     FormulaCacheHelper.cacheFormulas(item, rollData);
     LocalHookHandler.fireHookNoReturnSync(localHooks.prepareData, item, rollData);
 
-    // cache range so it can be used within the getRollData hook
+    // Range is read only by PositionalHelper's threat check, so it is computed on first read after each
+    // data prep instead of for every action every time. A read during that computation (from within the
+    // getRollData hook) gets {}, which PositionalHelper already treats as "first data prep".
     item.actions.forEach((action) => {
-        const rd = action.getRollData();
         action[MODULE_NAME] ||= {};
-        action[MODULE_NAME].range ||= {};
-        action[MODULE_NAME].range.min = action.getRange({ type: 'min', rollData: rd });
-        action[MODULE_NAME].range.max = action.getRange({ type: 'max', rollData: rd });
-        action[MODULE_NAME].range.single = action.getRange({ type: 'single', rollData: rd });
-    })
+        let range = null;
+        let computing = false;
+        Object.defineProperty(action[MODULE_NAME], 'range', {
+            configurable: true,
+            enumerable: true,
+            get() {
+                if (range) return range;
+                if (computing) return {};
+                computing = true;
+                try {
+                    const rd = action.getRollData();
+                    range = {
+                        min: action.getRange({ type: 'min', rollData: rd }),
+                        max: action.getRange({ type: 'max', rollData: rd }),
+                        single: action.getRange({ type: 'single', rollData: rd }),
+                    };
+                } finally {
+                    computing = false;
+                }
+                return range;
+            },
+            set(value) { range = value; },
+        });
+    });
 
     ifDebug(() => {
         if (!foundry.utils.objectsEqual(

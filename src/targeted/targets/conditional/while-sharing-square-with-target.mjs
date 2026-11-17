@@ -6,6 +6,7 @@ import { PositionalHelper } from '../../../util/positional-helper.mjs';
 import { toArray } from '../../../util/to-array.mjs';
 import { truthiness } from '../../../util/truthiness.mjs';
 import { BaseConditionalTarget } from './_base-conditional.target.mjs';
+import { tokenObject, viewedScene } from '../../../util/no-canvas.mjs';
 
 /** @extends {BaseConditionalTarget} */
 export class WhileSharingSquareWithTarget extends BaseConditionalTarget {
@@ -36,9 +37,9 @@ export class WhileSharingSquareWithTarget extends BaseConditionalTarget {
     static #allyTokens(source) {
         /** @type {string[]} */
         const uuids = source.getFlag(MODULE_NAME, this.key) || [];
-        const tokens = game.scenes.viewed?.tokens
+        const tokens = viewedScene()?.tokens // LOCAL CHANGE #16
             .filter((token) => uuids.includes(token.actor?.uuid ?? '-1'))
-            .map((token) => token.object);
+            .map((token) => tokenObject(token));
         return tokens || [];
     }
 
@@ -84,10 +85,10 @@ export class WhileSharingSquareWithTarget extends BaseConditionalTarget {
      */
     static _filterToApplicableSources(actor, sources, doc) {
         const token = doc instanceof pf1.actionUse.ActionUse
-            ? doc.token.object
+            ? tokenObject(doc.token) // LOCAL CHANGE #16
             : actor.getActiveTokens()[0];
 
-        if (token?.scene !== game.scenes.viewed) {
+        if (token?.scene !== viewedScene()) {
             return [];
         }
 

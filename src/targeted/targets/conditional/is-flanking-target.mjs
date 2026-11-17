@@ -10,6 +10,7 @@ import { localize, localizeBonusLabel, localizeBonusTooltip, localizeFluentDescr
 import { toArray } from '../../../util/to-array.mjs';
 import { truthiness } from "../../../util/truthiness.mjs";
 import { BaseConditionalTarget } from './_base-conditional.target.mjs';
+import { tokenObject, viewedScene } from '../../../util/no-canvas.mjs';
 
 /** @extends {BaseConditionalTarget} */
 export class IsFlankingTarget extends BaseConditionalTarget {
@@ -54,9 +55,9 @@ export class IsFlankingTarget extends BaseConditionalTarget {
             return;
         }
 
-        const tokens = game.scenes.viewed?.tokens
+        const tokens = viewedScene()?.tokens // LOCAL CHANGE #16
             .filter((token) => uuids.includes(token.actor?.uuid ?? '-1'))
-            .map((token) => token.object);
+            .map((token) => tokenObject(token));
         return tokens || [];
     }
 

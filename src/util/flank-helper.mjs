@@ -17,13 +17,14 @@ import { toArray } from './to-array.mjs';
 import { truthiness } from './truthiness.mjs';
 import { api } from './api.mjs';
 import { ifDebug } from './if-debug.mjs';
+import { tokenObject } from './no-canvas.mjs';
 
 /**
  * @param {TokenDocumentPF | TokenPF} t
  * @returns {TokenPF}
  */
 const toToken = (t) => (t instanceof pf1.documents.TokenDocumentPF
-    ? t.object
+    ? tokenObject(t) // LOCAL CHANGE #16
     : t);
 
 export class FlankHelper {

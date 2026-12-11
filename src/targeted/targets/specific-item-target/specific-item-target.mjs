@@ -75,9 +75,12 @@ export class SpecificItemTarget extends BaseTarget {
             return [];
         }
 
+        // A targeted weapon also reaches the attack items PF1's "Create Attack" made from it, which
+        // it links as children. Other children (a double weapon's off end) are targeted on their own.
+        const viaParent = item.type === 'attack' ? item.links.parent : null;
         const bonusSources = sources.filter((source) => {
             const ids = this._getIdsFromItem(source);
-            return ids.includes(item.id) || !!item.links.parent && ids.includes(item.links.parent.id);
+            return ids.includes(item.id) || !!viaParent && ids.includes(viaParent.id);
         });
         return bonusSources;
     }

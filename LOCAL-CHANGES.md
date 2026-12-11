@@ -299,3 +299,21 @@ what the old code read.
 **Measured 2026-11-16** on a Fire HD 10 tablet: distances from Kamaal's token to six tokens match the
 canvas client's to the foot (10, 20, 20, 35, 55, 65 ft); six full checks (distance, adjacent, threatens)
 took 19 ms. Flanking and the target conditions are not yet checked in play.
+
+## 17. Specific-item targets reach only Create Attack children through the parent
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-12-09)
+- **Files:** `src/targeted/targets/specific-item-target/specific-item-target.mjs`
+
+**Problem.** The Item, Weapon and Spell targets match an item whose PF1 `links.parent` is targeted,
+for any child. Upstream added the parent match in `f26a93c` (2023-08-24, "Make weapon targets include
+attacks created from them") so a bonus on a weapon reaches the attack item PF1's weapon-sheet
+**Create Attack** button makes and links as a child. The v10 rewrite (`9d6285e`, 2024-09-12) kept the
+parent match but dropped the test that the child was such an attack, so every child matched. A double
+weapon's off end, a weapon child of the main end (pf1-equipment-profiles DESIGN § 21), then received
+every one-end spell aimed at the main end (Magic Weapon and the like; RAW these reach only one end).
+
+**Change.** `_getSourcesFor` follows `links.parent` only when the item is an `attack` item, the
+original intent. The When Active condition's parent check (`when-active-target.mjs`) is unchanged.
+Patrick doesn't use Create Attack; the attack-item test keeps it working for others.

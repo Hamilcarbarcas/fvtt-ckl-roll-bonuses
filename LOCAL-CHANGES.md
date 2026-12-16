@@ -317,3 +317,19 @@ every one-end spell aimed at the main end (Magic Weapon and the like; RAW these 
 **Change.** `_getSourcesFor` follows `links.parent` only when the item is an `attack` item, the
 original intent. The When Active condition's parent check (`when-active-target.mjs`) is unchanged.
 Patrick doesn't use Create Attack; the attack-item test keeps it working for others.
+
+## 18. Script call to a missing macro is skipped, not thrown
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-12-15)
+- **Files:** `src/targeted/bonuses/script-call-bonus.mjs`
+
+**Problem.** The `getDelegate` OVERRIDE reads `fetched.type` straight after `fromUuid(this.value)`.
+When a macro-type script call points at a macro that no longer exists, `fromUuid` returns null and the
+override throws "Cannot read properties of null (reading 'type')". The thrown error cancels the whole
+action use. The system's own `ItemScriptCall.getDelegate` returns the null and `execute` returns early
+(`if (!scm) return;`), so without roll-bonuses a dangling call does nothing. Found 2026-12-15 on an
+actor's copy of Combat Stamina whose script calls still name macros deleted from astora-mod's `macros`
+pack in the embedded-macros cleanup.
+
+**Change.** Return null when `fromUuid` finds nothing, matching the system.

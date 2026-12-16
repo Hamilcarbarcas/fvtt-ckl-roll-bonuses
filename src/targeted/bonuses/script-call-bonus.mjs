@@ -90,6 +90,8 @@ export class ScriptCallBonus extends BaseBonus {
                 });
             } else {
                 const fetched = await fromUuid(this.value);
+                // LOCAL: a dangling macro UUID returns null like the system's getDelegate, so execute() skips it
+                if (!fetched) return /** @type {any} */ (null);
                 macro = new Macro({
                     type: fetched.type,
                     command: fetched.command,

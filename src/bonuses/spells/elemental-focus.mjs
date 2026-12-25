@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { keyValueSelect } from "../../handlebars-handlers/bonus-inputs/key-value-select.mjs";
 import { api } from '../../util/api.mjs';
@@ -26,7 +27,7 @@ class BaseFocus extends SpecificBonus {
      */
     static async configure(item, element) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: element,
@@ -207,7 +208,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
     /** @type {string[]} */ props,
     /** @type {RollData} */ rollData,
 ) => {
-    if (!item || !(item instanceof pf1.documents.item.ItemSpellPF)) return;
+    if (!item || !(item?.type === 'spell')) return;
 
     const { actor } = item;
     if (!actor) return;
@@ -223,7 +224,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
 
 // register on focused spell
 registerItemHint((hintcls, actor, item, _data) => {
-    if (!(item instanceof pf1.documents.item.ItemSpellPF) || !actor) {
+    if (!(item?.type === 'spell') || !actor) {
         return;
     }
 
@@ -312,7 +313,7 @@ function getDcBonus(action) {
     return bonus;
 }
 
-Hooks.on('pf1GetRollData', (
+Hooks.on('pf1.rollData', (
     /** @type {ItemAction} */ action,
     /** @type {RollData} */ rollData
 ) => {

@@ -58,7 +58,7 @@ export class FlankingGlobalBonus extends BaseGlobalBonus {
      * @param {ActionUse} actionUse
      */
     static addFlanking(actionUse) {
-        if (!actionUse.shared.flanking) return;
+        if (!actionUse.shared.config.flanking) return;
 
         const helper = this.#isFlanking(actionUse);
         if (helper) {
@@ -73,12 +73,12 @@ export class FlankingGlobalBonus extends BaseGlobalBonus {
     /** @param {ActionUse} actionUse */
     static preEnableFlankingCheck(actionUse) {
         if (this.#isFlanking(actionUse)) {
-            actionUse.shared.useOptions.flanking = true;
+            actionUse.shared.config.flanking = true;
         }
     }
 
     static {
-        Hooks.on('pf1CreateActionUse', this.preEnableFlankingCheck.bind(this));
+        Hooks.on('pf1.action.init', this.preEnableFlankingCheck.bind(this));
         Hooks.on(customGlobalHooks.actionUseAlterRollData, this.addFlanking.bind(this));
     }
 }

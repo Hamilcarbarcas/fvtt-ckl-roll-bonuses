@@ -26,7 +26,7 @@ export const onCreate = (
      * @param {string} id
      */
     const handleOnCreate = (item, _data, { temporary }, id) => {
-        if (!(item instanceof pf1.documents.item.ItemPF)) return;
+        if (!(item instanceof pf1.documents.ItemPF)) return;
         if (temporary) return;
         if (ignoreFunc(item)) return;
 
@@ -41,7 +41,7 @@ export const onCreate = (
         if ((name === defaultName() || hasCompendiumId) && !hasBonus) {
             /** @type {Record<string, any>} */
             const update = {};
-            booleanKeys.forEach((key) => update[`system.flags.boolean.${key}`] = true);
+            update['system.flags.boolean'] = [...new Set([...(item.system.flags?.boolean ?? []), ...booleanKeys])];
             if (flagValues) {
                 update.flags ||= {}
                 update.flags[MODULE_NAME] ||= {};
@@ -75,13 +75,13 @@ export const onRenderCreate = (
     } = {}
 ) => {
     Hooks.on(
-        'renderItemSheet',
+        'renderItemSheetPF',
         (
             /** @type {ItemSheetPF} */ { isEditable, item },
-            /** @type {[HTMLElement]} */[html],
+            html,
             /** @type {unknown} */ _data
         ) => {
-            if (!(item instanceof pf1.documents.item.ItemPF)) return;
+            if (!(item instanceof pf1.documents.ItemPF)) return;
 
             const allBooleanKeys = [key, ...extraBooleanFlags];
             const hasFlag = allBooleanKeys.every((k) => item.hasItemBooleanFlag(k));
@@ -94,7 +94,7 @@ export const onRenderCreate = (
                     if (isItemMatch || hasCompendiumId) {
                         /** @type {Record<string, any>} */
                         const update = {};
-                        allBooleanKeys.forEach((k) => update[`system.flags.boolean.${k}`] = true);
+                        update['system.flags.boolean'] = [...new Set([...(item.system.flags?.boolean ?? []), ...allBooleanKeys])];
                         try {
                             const flagValues = defaultFlagValuesFunc?.(item);
                             if (flagValues) {
@@ -124,7 +124,7 @@ export const onRenderCreate = (
      * @param {string} id
      */
     const handleOnCreate = (item, _data, { temporary }, id) => {
-        if (!(item instanceof pf1.documents.item.ItemPF)) return;
+        if (!(item instanceof pf1.documents.ItemPF)) return;
         if (temporary) return;
         if (ignoreFunc(item)) return;
 
@@ -137,7 +137,7 @@ export const onRenderCreate = (
         if ((isItemMatch || hasCompendiumId) && !hasBonus) {
             /** @type {Record<string, any>} */
             const update = {};
-            allBooleanKeys.forEach((k) => update[`system.flags.boolean.${k}`] = true);
+            update['system.flags.boolean'] = [...new Set([...(item.system.flags?.boolean ?? []), ...allBooleanKeys])];
             try {
                 const flagValues = defaultFlagValuesFunc?.(item);
                 if (flagValues) {

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../consts.mjs";
 import { modifiersInput } from "../../handlebars-handlers/targeted/bonuses/conditional-modifiers-input.mjs";
 import { handleBonusesFor } from '../../target-and-bonus-join.mjs';
@@ -32,9 +33,9 @@ export class ConditionalModifiersBonus extends BaseBonus {
      */
     static prepareSourceData(item, rollData) {
         let conditionals = loadConditionals(item, this.key);
-        conditionals = conditionals.filter(x => x._source.modifiers.length && x._source.modifiers.find((m) => !!m.formula && !!m.target));
+        conditionals = conditionals.filter(x => x.modifiers.some((m) => !!m.formula && !!m.target));
         conditionals.forEach((c) => {
-            c._source.modifiers.forEach((m) => {
+            c.modifiers.forEach((m) => {
                 item[MODULE_NAME][this.key] ||= [];
                 item[MODULE_NAME][this.key].conditionals ||= {};
                 item[MODULE_NAME][this.key].conditionals[c.id] ||= {};
@@ -63,7 +64,7 @@ export class ConditionalModifiersBonus extends BaseBonus {
      */
     static loadConfiguredConditionals(item) {
         const conditionals = loadConditionals(item, this.key, { useCachedFormula: true })
-            .filter(x => x._source.modifiers.length && x._source.modifiers.find((m) => !!m.formula && !!m.target));
+            .filter(x => x.modifiers.some((m) => !!m.formula && !!m.target));
         return conditionals;
     }
 
@@ -77,7 +78,7 @@ export class ConditionalModifiersBonus extends BaseBonus {
     static getConditionals(target, action) {
         const conditionals = this.loadConfiguredConditionals(target)
             .filter((c) => {
-                if (action instanceof pf1.actionUse.ActionUse) {
+                if (action instanceof pf1.components.ActionUse) {
                     const formData = getFormData(action, c.id);
                     if (typeof formData === 'boolean') {
                         return formData;
@@ -98,7 +99,6 @@ export class ConditionalModifiersBonus extends BaseBonus {
     static getDamageSourcesForTooltip(target) {
         const conditionals = this.getConditionals(target);
         const sources = conditionals
-            .map((c) => c._source)
             .filter((c) => c.default)
             .flatMap((cd) => cd.modifiers
                 .filter((mod) => mod.target === 'damage')
@@ -122,7 +122,6 @@ export class ConditionalModifiersBonus extends BaseBonus {
 
         const conditionals = this.getConditionals(target);
         const sources = conditionals
-            .map((c) => c._source)
             .filter((c) => c.default)
             .flatMap((cd) => cd.modifiers
                 .filter((mod) => mod.target === 'attack')
@@ -143,7 +142,6 @@ export class ConditionalModifiersBonus extends BaseBonus {
     static modifyActionLabelDC(source, action) {
         const conditionals = this.loadConfiguredConditionals(source);
         const bonus = conditionals
-            .map((c) => c._source)
             .filter((c) => c.default)
             .flatMap((cd) => cd.modifiers
                 .filter((mod) => mod.target === 'dc')
@@ -163,7 +161,7 @@ export class ConditionalModifiersBonus extends BaseBonus {
      */
     static async configure(item, conditionals) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.key]: conditionals },
             },
@@ -194,8 +192,8 @@ export class ConditionalModifiersBonus extends BaseBonus {
      * @param {[HTMLElement]} html
      * @param {AttackDialogData} data
      */
-    static addConditionalModifierToDialog(dialog, [html], data) {
-        if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    static addConditionalModifierToDialog(dialog, html, data) {
+        if (!(dialog instanceof pf1.applications.ActionDialog)) {
             return;
         }
 
@@ -221,6 +219,6 @@ export class ConditionalModifiersBonus extends BaseBonus {
     }
 
     static {
-        Hooks.on('renderApplication', this.addConditionalModifierToDialog);
+        Hooks.on('renderActionDialog', this.addConditionalModifierToDialog);
     }
 }

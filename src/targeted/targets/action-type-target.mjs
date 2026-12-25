@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { radioInput } from '../../handlebars-handlers/bonus-inputs/radio-input.mjs';
 import { traitInput } from '../../handlebars-handlers/trait-input.mjs';
@@ -100,9 +101,9 @@ export class ActionTypeTarget extends BaseTarget {
      * @returns {Nullable<ItemPF[]>}
      */
     static _getSourcesFor(item, sources, doc) {
-        const action = doc instanceof pf1.documents.item.ItemPF
+        const action = doc instanceof pf1.documents.ItemPF
             ? doc.defaultAction
-            : doc instanceof pf1.actionUse.ActionUse
+            : doc instanceof pf1.components.ActionUse
                 ? doc.action
                 : doc;
 
@@ -129,7 +130,7 @@ export class ActionTypeTarget extends BaseTarget {
      */
     static async configure(item, actionTypes, anyOrAll) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.#typesKey]: toArray(actionTypes),

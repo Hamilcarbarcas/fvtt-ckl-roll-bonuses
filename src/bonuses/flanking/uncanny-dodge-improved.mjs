@@ -24,7 +24,7 @@ export class UncannyDodgeImproved extends SpecificBonus {
             compendiumId: 'ZfnHhhTFQVo0Lj4P',
             isItemMatchFunc: name => LanguageSettings.isImproved(name, Settings.name),
             showInputsFunc: (item, html, isEditable) => {
-                const isProperItem = item instanceof pf1.documents.item.ItemFeatPF
+                const isProperItem = item?.type === 'feat'
                     && item.system.subType === 'classFeat';
                 const hasClass = !!item.system.class;
 
@@ -75,7 +75,7 @@ export class UncannyDodgeImproved extends SpecificBonus {
      */
     static has(doc) {
         let has = super.has(doc);
-        if (doc instanceof pf1.documents.item.ItemFeatPF) {
+        if (doc?.type === 'feat') {
             has &&= doc.system.subType === 'classFeat';
             has &&= !!doc.system.class;
         }

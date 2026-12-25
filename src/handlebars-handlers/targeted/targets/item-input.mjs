@@ -118,7 +118,7 @@ export function showItemInput({
 
 /** @ts-ignore */
 /** @extends {DocumentSheet<ItemSelectorOptions, ItemPF>} */
-export class ItemSelector extends DocumentSheet {
+export class ItemSelector extends foundry.appv1.api.DocumentSheet {
     /** @override */
     static get defaultOptions() {
         const options = super.defaultOptions;
@@ -162,7 +162,7 @@ export class ItemSelector extends DocumentSheet {
 
             items.forEach((item) => {
                 const name = item.dataset.name;
-                const match = name && rgx.test(SearchFilter.cleanQuery(name));
+                const match = name && rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(name));
                 item.classList.toggle("filtered-out", !match);
             });
         });

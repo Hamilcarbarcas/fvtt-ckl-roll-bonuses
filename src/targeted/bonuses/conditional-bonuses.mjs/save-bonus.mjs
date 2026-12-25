@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { showLabel } from '../../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { textInputAndKeyValueSelect } from '../../../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs';
@@ -11,6 +12,10 @@ import { LocalHookHandler, localHooks } from '../../../util/hooks.mjs';
 import { localize, localizeBonusLabel, localizeBonusTooltip } from '../../../util/localize.mjs';
 import { toArray } from '../../../util/to-array.mjs';
 import { BaseConditionalBonus } from './_base-conditional-bonus.mjs';
+
+const saveLabels = () => Object.fromEntries(
+    Object.entries(pf1.config.savingThrows).map(([id, { label }]) => [id, label])
+);
 
 export class SaveBonus extends BaseConditionalBonus {
 
@@ -96,7 +101,7 @@ export class SaveBonus extends BaseConditionalBonus {
 
         const chosen = /** @type {SavingThrow[]} */ (getSourceFlag(source, this.chosenKey)) || [];
         if (chosen.length) {
-            hintText += '<br>' + getKeyedHintList(chosen, pf1.config.savingThrows);
+            hintText += '<br>' + getKeyedHintList(chosen, saveLabels());
         }
 
         return [hintText];
@@ -156,7 +161,7 @@ export class SaveBonus extends BaseConditionalBonus {
     static {
         LocalHookHandler.registerHandler(localHooks.getActorSaveChanges, this.getActorSaveChanges.bind(this));
 
-        Hooks.on('renderPF1ExtendedTooltip', this.onTooltipRender.bind(this));
+        Hooks.on('pf1.app.tooltip.render', this.onTooltipRender.bind(this));
     }
 
     /**
@@ -171,7 +176,7 @@ export class SaveBonus extends BaseConditionalBonus {
      */
     static async configure(item, { formula, changeType, savingThrows }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.chosenKey]: toArray(savingThrows),
@@ -192,7 +197,7 @@ export class SaveBonus extends BaseConditionalBonus {
      */
     static showInputOnItemSheet({ html, isEditable, item }) {
         const { bonusTypes } = pf1.config;
-        const skillChoices = pf1.config.savingThrows;
+        const skillChoices = saveLabels();
         const typeChoices = Object.entries(bonusTypes)
             .map(([key, label]) => ({ key, label }));
 

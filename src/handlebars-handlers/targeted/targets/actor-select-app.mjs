@@ -32,7 +32,7 @@ class Settings {
 
 // @ts-ignore
 /** @extends {DocumentSheet<ActorSelectorOptions, ItemPF>} */
-export class ActorSelectorApp extends DocumentSheet {
+export class ActorSelectorApp extends foundry.appv1.api.DocumentSheet {
     /** @override */
     static get defaultOptions() {
         const options = super.defaultOptions;

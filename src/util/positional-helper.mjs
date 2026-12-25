@@ -168,7 +168,7 @@ export class PositionalHelper {
      * @returns {boolean}
      */
     static #threatens(attacker, target, specificAction = undefined) {
-        if (attacker.actor instanceof pf1.documents.actor.ActorPF && target.actor instanceof pf1.documents.actor.ActorPF) {
+        if (attacker.actor instanceof pf1.documents.ActorPF && target.actor instanceof pf1.documents.ActorPF) {
             const { actor } = attacker;
 
             /** @type {Array<keyof Conditions>} */
@@ -193,7 +193,10 @@ export class PositionalHelper {
             }
 
             // Haunts, traps and container actors have no traits.
-            const senses = actor.system.traits?.senses ?? {};
+            const rawSenses = actor.system.traits?.senses ?? {};
+            /** @param {string} id */
+            const sense = (id) => rawSenses[id]?.value ?? rawSenses[id];
+            const senses = { bs: sense('bs'), ts: sense('ts'), si: sense('si') };
             if (actor.statuses.has('blind') && !(senses.bs || senses.ts)) {
                 return false;
             }
@@ -217,7 +220,7 @@ export class PositionalHelper {
             .filter((action) => action.hasAttack && isMelee(undefined, action));
 
         return actions.some((action) => {
-            const range = action[MODULE_NAME].range || { max: 0, min: 0, range: 0 };
+            const range = action[MODULE_NAME]?.range || { max: 0, min: 0, range: 0 };
             let { max, min, single } = range;
 
             // early failsafe for first data prep

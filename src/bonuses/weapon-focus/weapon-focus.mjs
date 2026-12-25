@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { stringSelect } from '../../handlebars-handlers/bonus-inputs/string-select.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
@@ -29,7 +30,7 @@ class BaseWeaponFocus extends SpecificBonus {
      */
     static async configure(item, weaponType) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: weaponType } },
         });
     }

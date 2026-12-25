@@ -22,7 +22,7 @@ export const getWeaponTypesFromActor = (actor, { onlyEquipped = false } = {}) =>
             ]
         ))
             .filter((item) => !onlyEquipped || item.isActive)
-            .flatMap(x => x.system.baseTypes)
+            .flatMap(x => [...(x.system.baseTypes ?? [])])
     ).filter(truthiness);
     types.sort();
     return types;

@@ -96,8 +96,8 @@ export const buildDamageMultiplierConditional = (
 
     if (actionUse.shared.rollData.powerAttackBonus) {
         const label = ["rwak", "twak", "rsak"].includes(actionUse.shared.action.actionType)
-            ? localize("PF1.DeadlyAim")
-            : localize("PF1.PowerAttack");
+            ? localize("PF1.ChangeFlags.deadlyAim")
+            : localize("PF1.ChangeFlags.powerAttack");
         formulaParts.push(`${actionUse.shared.rollData.powerAttackBonus}[${label}]`);
     }
 
@@ -106,7 +106,7 @@ export const buildDamageMultiplierConditional = (
         return;
     }
 
-    const conditional = new pf1.components.ItemConditional({
+    const conditional = new pf1.models.components.Conditional({
         default: true,
         name: label,
         modifiers: [{

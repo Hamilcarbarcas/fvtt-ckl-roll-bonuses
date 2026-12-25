@@ -1,5 +1,4 @@
 import { api } from './api.mjs';
-import { intersects } from './array-intersects.mjs';
 import { getIdsFromItem } from './get-id-array-from-flag.mjs';
 import { getSkillName } from './get-skill-name.mjs';
 import { localize } from './localize.mjs';
@@ -11,40 +10,46 @@ const allPerforms = /** @type {const} */ ('all-performs');
 const allProfessions = /** @type {const} */ ('all-professions');
 
 api.config.knowledgeSkills = [
-    'kar',
-    'kdu',
-    'ken',
-    'kge',
-    'khi',
-    'klo',
-    'kna',
-    'kno',
-    'kpl',
-    'kre',
-];
+    'arcana',
+    'dungeoneering',
+    'engineering',
+    'geography',
+    'history',
+    'local',
+    'nature',
+    'nobility',
+    'planes',
+    'religion',
+].map((id) => `knowledge.${id}`);
+
+/** PF1 v11 skill ids, still found in flags saved before the v14 move. */
+const LEGACY_SKILL_IDS = {
+    acr: 'acrobatics', apr: 'appraise', art: 'artistry', blf: 'bluff', clm: 'climb', crf: 'craft',
+    dev: 'disableDevice', dip: 'diplomacy', dis: 'disguise', esc: 'escapeArtist', fly: 'fly',
+    han: 'handleAnimal', hea: 'heal', int: 'intimidate', kar: 'knowledge.arcana', kdu: 'knowledge.dungeoneering',
+    ken: 'knowledge.engineering', kge: 'knowledge.geography', khi: 'knowledge.history', klo: 'knowledge.local',
+    kna: 'knowledge.nature', kno: 'knowledge.nobility', kpl: 'knowledge.planes', kre: 'knowledge.religion',
+    lin: 'linguistics', lor: 'lore', per: 'perception', prf: 'perform', pro: 'profession', rid: 'ride',
+    sen: 'senseMotive', slt: 'sleightOfHand', spl: 'spellcraft', ste: 'stealth', sur: 'survival', swm: 'swim',
+    umd: 'useMagicDevice',
+};
+
+/**
+ * A stored skill id as PF1 v12 names it.
+ * @param {string} id
+ * @returns {string}
+ */
+export const toSkillId = (id) => {
+    if (!id || typeof id !== 'string') return id;
+    const [main, ...rest] = id.replace('.subSkills.', '.').split('.');
+    return [LEGACY_SKILL_IDS[main] ?? main, ...rest].join('.');
+};
+
 
 /**
  * @typedef {SkillId | 'all-knowledges'} SkillIdChoices
  */
 
-/**
- * astora-mod's standard subskills (`crf.alchemy`), offered when no actor is there to list its own.
- * Empty when astora-mod is absent. LOCAL-CHANGES.md entry 9.
- *
- * @returns {Record<string, string>}
- */
-const standardSubskills = () => {
-    const api = /** @type {any} */ (game).astoraMod?.subskills;
-    if (!api?.list) return {};
-    /** @type {Record<string, string>} */
-    const out = {};
-    for (const family of ['crf', 'prf', 'pro']) {
-        for (const { key } of api.list(family)) {
-            out[`${family}.${key}`] = api.label(family, key);
-        }
-    }
-    return out;
-};
 
 /**
  * @param {Nullable<ActorPF>} actor
@@ -65,46 +70,27 @@ export const getSkillChoices = (
 ) => {
     if (!isEditable) return {};
 
-    /** @type {boolean} */
-    const backgroundEnabled = !!game.settings.get('pf1', 'allowBackgroundSkills');
-
-    /** @type {Partial<Record<SkillIdChoices, string>>} */
+    // The actor's skill items, or without an actor every skill in the installed skill packs.
+    /** @type {Record<string, string>} */
     let skills;
     if (actor) {
-        let allSkills = actor.allSkills;
-        if (!backgroundEnabled) {
-            allSkills = allSkills.filter(x => !intersects(pf1.config.backgroundOnlySkills, x));
-        }
-
-        skills = allSkills
-            .map((id) => ({ id, name: getSkillName(actor, id, 'fullName') }))
-            .reduce((acc, { id, name }) => ({ ...acc, [id]: name }), {});
+        skills = Object.fromEntries([...actor.skills.keys()].map((id) => [id, getSkillName(actor, id, 'fullName')]));
     }
     else {
-        skills = foundry.utils.deepClone(pf1.config.skills);
-        if (!backgroundEnabled) {
-            pf1.config.backgroundOnlySkills.forEach((id) => delete (skills[id]));
-        }
+        skills = Object.fromEntries(
+            Object.entries(pf1.utils.packs.skills ?? {}).map(([id, { fullName }]) => [id, fullName])
+        );
     }
 
     if (includeAll) {
-        skills.crf = localize(allCrafts);
-        skills.prf = localize(allPerforms);
-        skills.pro = localize(allProfessions);
-
-        let keyValues = Object.entries(skills);
-        const i = Object.keys(skills).indexOf('kar');
-        keyValues.splice(i, 0, [allKnowledges, localize(allKnowledges)]);
-        skills = Object.fromEntries(keyValues)
+        skills.craft = localize(allCrafts);
+        skills.perform = localize(allPerforms);
+        skills.profession = localize(allProfessions);
+        delete skills.knowledge;
+        skills[allKnowledges] = localize(allKnowledges);
     }
     else {
-        delete skills.crf;
-        delete skills.prf;
-        delete skills.pro;
-    }
-
-    if (!actor) {
-        Object.assign(skills, standardSubskills());
+        ['craft', 'perform', 'profession', 'knowledge'].forEach((id) => delete skills[id]);
     }
 
     return /** @type {Record<SkillId, string>} */ skills;
@@ -118,16 +104,15 @@ export const getSkillChoices = (
  */
 export const getSkillHints = (actor, item, flag) => {
     /** @type {(SkillIdChoices)[]} */
-    const ids = foundry.utils.deepClone(getIdsFromItem(item, flag));
+    const ids = getIdsFromItem(item, flag).map(toSkillId);
 
     const names = ids.map((id) => {
         switch (id) {
-            case 'crf': return localize(allCrafts);
-            case 'prf': return localize(allPerforms);
-            case 'pro': return localize(allProfessions);
+            case 'craft': return localize(allCrafts);
+            case 'perform': return localize(allPerforms);
+            case 'profession': return localize(allProfessions);
             case allKnowledges: return localize(allKnowledges);
             default:
-                if (!actor && standardSubskills()[id]) return standardSubskills()[id];
                 try { return getSkillName(actor, id, 'fullName'); }
                 catch { return id; }
         }
@@ -145,7 +130,7 @@ export const getSkillHints = (actor, item, flag) => {
  */
 export const getFlaggedSkillIdsFromItem = (actor, item, flag) => {
     /** @type {(SkillIdChoices)[]} */
-    var skills = foundry.utils.deepClone(getIdsFromItem(item, flag));
+    var skills = getIdsFromItem(item, flag).map(toSkillId);
 
     {
         const index = skills.indexOf(allKnowledges);
@@ -157,17 +142,14 @@ export const getFlaggedSkillIdsFromItem = (actor, item, flag) => {
 
     /** @param {SkillId} id */
     const setupSubs = (id) => {
-        const index = skills.indexOf(id);
-        if (index > -1) {
-            const prof = actor.getSkillInfo(id);
-            const subs = /** @type {SkillId[]} */ (Object.keys(prof.subSkills ?? {}).map(x => `${id}.${x}`));
-            skills.push(...subs);
+        if (skills.includes(id)) {
+            skills.push(...[...actor.skills.keys()].filter((x) => x.startsWith(`${id}.`)));
         }
     }
 
-    setupSubs('crf');
-    setupSubs('prf');
-    setupSubs('pro');
+    setupSubs('craft');
+    setupSubs('perform');
+    setupSubs('profession');
 
     return /** @type {SkillId[]} */ (skills);
 }

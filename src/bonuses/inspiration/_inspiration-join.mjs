@@ -47,7 +47,7 @@ export const canUseInspirationForFree = (actor, id) => {
     if (InspirationTrue.has(actor)) return true;
 
     const inspired = getFlaggedSkillIdsFromActor(actor, Inspiration.key);
-    if (intersects(inspired, id) && actor.getSkillInfo(id).rank) return true;
+    if (intersects(inspired, id) && actor.getSkillInfo(id)?.rank) return true;
 
     return false;
 }
@@ -263,7 +263,7 @@ const getDieForSkill = (actor, skill) => {
  */
 function onGetRollData(thing, rollData) {
     // this fires for actor -> item -> action
-    if (thing instanceof pf1.documents.actor.ActorPF) {
+    if (thing instanceof pf1.documents.ActorPF) {
         const actor = thing;
         const die = getDie(actor, rollData);
         if (die) {
@@ -278,14 +278,14 @@ function onGetRollData(thing, rollData) {
         }
     }
 }
-Hooks.on('pf1GetRollData', onGetRollData);
+Hooks.on('pf1.rollData', onGetRollData);
 
 /**
  * @param {ActorPF} actor
  * @param {ActorRollOptions} options
  * @param {SkillId} skill
  */
-function onRollSkill(actor, options, skill) {
+function onRollSkill(actor, skill, options) {
     if (!canUseInspirationForFree(actor, skill)) {
         return;
     }
@@ -298,7 +298,7 @@ function onRollSkill(actor, options, skill) {
         options.parts.push(part);
     }
 }
-Hooks.on('pf1PreActorRollSkill', onRollSkill);
+Hooks.on('pf1.roll.skill.configure', onRollSkill);
 
 // Device Talent
 onCreate(

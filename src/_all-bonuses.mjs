@@ -4,10 +4,10 @@ import { addNodeToRollBonus } from './handlebars-handlers/add-bonus-to-item-shee
 import './target-and-bonus-join.mjs';
 
 Hooks.on(
-    'renderItemSheet',
+    'renderItemSheetPF',
     (
         /** @type {ItemSheetPF} */ { isEditable, item },
-        /** @type {[HTMLElement]} */[html],
+        html,
         /** @type {unknown} */ _data
     ) => {
         addNodeToRollBonus(html, null, item, isEditable);

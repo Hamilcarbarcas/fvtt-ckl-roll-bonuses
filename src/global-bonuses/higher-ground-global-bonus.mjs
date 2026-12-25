@@ -55,11 +55,11 @@ export class HigherGroundGlobalBonus extends BaseGlobalBonus {
     /** @param {ActionUse} actionUse */
     static preEnableHigherGroundCheck(actionUse) {
         if (this.isHigher(actionUse)) {
-            actionUse.shared.useOptions.highGround = true;
+            actionUse.shared.config.highGround = true;
         }
     }
 
     static {
-        Hooks.on('pf1CreateActionUse', this.preEnableHigherGroundCheck.bind(this));
+        Hooks.on('pf1.action.init', this.preEnableHigherGroundCheck.bind(this));
     }
 }

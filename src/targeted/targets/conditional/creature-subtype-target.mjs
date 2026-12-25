@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { traitInput } from '../../../handlebars-handlers/trait-input.mjs';
 import { intersects } from '../../../util/array-intersects.mjs';
@@ -39,7 +40,7 @@ export class CreatureSubtypeTarget extends BaseConditionalTarget {
      * @override
      * @inheritdoc
      */
-    static get label() { return localize('PF1.CreatureSubTypes.Single'); }
+    static get label() { return localize('PF1.CreatureSubtype.one'); }
 
     /**
      * @param {ItemPF} source
@@ -93,7 +94,7 @@ export class CreatureSubtypeTarget extends BaseConditionalTarget {
      */
     static async configure(item, creatureSubtypes) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(creatureSubtypes),

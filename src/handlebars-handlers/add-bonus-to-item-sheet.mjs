@@ -8,6 +8,10 @@ import { createTemplate, templates } from './templates.mjs';
 const bonusSectionSelector = '#ckl-roll-bonus-container'
 const containerSelector = '.bonuses';
 
+// The sheet redraws in parts. Every bonus adds its inputs again on each render, so clear the last render's section
+// first. This module loads before the bonuses, so this handler runs before theirs.
+Hooks.on('renderItemSheetPF', (_app, /** @type {HTMLElement} */ html) => html.querySelector(bonusSectionSelector)?.remove());
+
 const openDocumenation = async () => {
     const uuid = 'Compendium.ckl-roll-bonuses.roll-bonuses-documentation.JournalEntry.FrG2K3YAM1jdSxcC';
     const doc = await fromUuid(uuid);

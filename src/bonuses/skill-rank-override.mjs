@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../consts.mjs';
 import { textInput } from '../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { traitInput } from '../handlebars-handlers/trait-input.mjs';
@@ -32,7 +33,7 @@ export class SkillRankOverride extends SpecificBonus {
      */
     static async configure(item, skillIds, formula) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.formulaKey]: formula + '',
@@ -228,7 +229,7 @@ function prepareData(item, rollData) {
                 target: `skill.~${skillKey}`,
                 type: "untyped",
                 operator: "add",
-                name: game.i18n.localize("PF1.CSTooltip"),
+                name: game.i18n.localize("PF1.Skill.CS.Label"),
                 id: `${item.id}_${SkillRankOverride.key}_${skillKey}_cs`,
             });
             item.actor.changes.set(csChange.id, csChange);

@@ -11,7 +11,7 @@ export const isMelee = (_item, action) => ['mwak', 'msak', 'mcman'].includes(act
 
 /** @type {ActionTypeFilterFunc} */
 export const isNatural = (item) => {
-    const isAttack = item instanceof pf1.documents.item.ItemAttackPF;
+    const isAttack = item?.type === 'attack';
     return (isAttack && item.subType === 'natural')
         || !!item?.system.weaponGroups?.total?.has("natural");
 }
@@ -31,7 +31,7 @@ export const isRanged = (_item, action) => ['rcman', 'rwak', 'rsak', 'twak'].inc
 
 /** @type {ActionTypeFilterFunc} */
 export const isSpell = (item, action) => {
-    const isSpell = item instanceof pf1.documents.item.ItemSpellPF;
+    const isSpell = item?.type === 'spell';
     return isSpell || ['msak', 'rsak', 'spellsave'].includes(action?.actionType ?? '');
 }
 

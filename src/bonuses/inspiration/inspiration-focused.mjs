@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // https://www.d20pfsrd.com/feats/general-feats/focused-inspiration/
 
 // Choose two skills that you either are trained in or can otherwise use untrained. You must be able to use inspiration on these skills. When you use inspiration with those skills, roll a d8 instead of a d6, or a d10 if you would normally roll a d8. If you have the true inspiration class feature, you roll twice as many such dice (2d8 or 2d10) as normal.
@@ -30,7 +31,7 @@ export class InspirationFocused extends SpecificBonus {
      */
     static async configure(item, skillIds) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: skillIds } },
         });
     }

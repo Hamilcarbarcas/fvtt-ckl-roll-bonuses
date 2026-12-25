@@ -88,8 +88,8 @@ function _DiceTerm_evaluateSync(options = {}) {
     }
     for (let n = this.results.length; n < Math.abs(this.number); n++) {
         const roll = { active: true };
-        if (options.minimize) roll.result = Math.min(1, this.faces);
-        else if (options.maximize) roll.result = this.faces;
+        if (options.minimize) roll.result = this.minResult;
+        else if (options.maximize) roll.result = this.maxResult;
         else if (options.forceSync) {
             roll.result = this.randomFace();
             if (this instanceof foundry.dice.terms.FateDie) {

@@ -26,8 +26,8 @@ export class RequireMeleeThreatenGlobalBonus extends BaseGlobalBonus {
      * @param {[HTMLElement]} html
      * @param {AttackDialogData} data
      */
-    static addSkipMeleeThreatenToDialog(dialog, [html], data) {
-        if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    static addSkipMeleeThreatenToDialog(dialog, html, data) {
+        if (!(dialog instanceof pf1.applications.ActionDialog)) {
             return;
         }
         if (RequireMeleeThreatenGlobalBonus.isDisabled() || RequireMeleeThreatenGlobalBonus.isDisabledForActor(data.item?.actor)) {
@@ -97,7 +97,7 @@ export class RequireMeleeThreatenGlobalBonus extends BaseGlobalBonus {
     }
 
     static {
-        Hooks.on('renderApplication', RequireMeleeThreatenGlobalBonus.addSkipMeleeThreatenToDialog);
+        Hooks.on('renderActionDialog', RequireMeleeThreatenGlobalBonus.addSkipMeleeThreatenToDialog);
         Hooks.on(customGlobalHooks.actionUseAlterRollData, RequireMeleeThreatenGlobalBonus.requireMelee);
         LocalHookHandler.registerHandler(localHooks.actionUseFootnotes, RequireMeleeThreatenGlobalBonus.addSkipFootnote);
     }

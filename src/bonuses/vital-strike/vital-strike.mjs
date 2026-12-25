@@ -276,7 +276,7 @@ export class VitalStrikeData {
                             : this.enabledByDefault;
 
                         {
-                            const conditional = new pf1.components.ItemConditional({
+                            const conditional = new pf1.models.components.Conditional({
                                 default: true,
                                 name: this.label,
                                 modifiers: [{
@@ -293,7 +293,7 @@ export class VitalStrikeData {
                         }
 
                         if (this.hasDevastating) {
-                            const conditional = new pf1.components.ItemConditional({
+                            const conditional = new pf1.models.components.Conditional({
                                 default: true,
                                 name: localizeBonusLabel(DevastatingStrike.key),
                                 modifiers: [{
@@ -310,7 +310,7 @@ export class VitalStrikeData {
                         }
 
                         if (this.hasDevastatingImproved) {
-                            const conditional = new pf1.components.ItemConditional({
+                            const conditional = new pf1.models.components.Conditional({
                                 default: true,
                                 name: localizeBonusLabel(DevastatingStrikeImproved.key),
                                 modifiers: [{
@@ -376,8 +376,8 @@ api.utils.VitalStrikeData = VitalStrikeData;
  * @param {[HTMLElement]} html
  * @param {AttackDialogData} data
  */
-function addConditionalModifierToDialog(dialog, [html], data) {
-    if (!(dialog instanceof pf1.applications.AttackDialog)) {
+function addConditionalModifierToDialog(dialog, html, data) {
+    if (!(dialog instanceof pf1.applications.ActionDialog)) {
         return;
     }
 
@@ -403,7 +403,7 @@ function addConditionalModifierToDialog(dialog, [html], data) {
         );
     }
 }
-Hooks.on('renderApplication', addConditionalModifierToDialog);
+Hooks.on('renderActionDialog', addConditionalModifierToDialog);
 
 /**
  * Adds conditional to action being used

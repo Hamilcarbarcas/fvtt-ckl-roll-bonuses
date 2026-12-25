@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../consts.mjs";
 import { traitInput } from '../../handlebars-handlers/trait-input.mjs';
 import { intersects } from "../../util/array-intersects.mjs";
@@ -48,7 +49,7 @@ export class WeaponTypeTarget extends BaseTarget {
      */
     static _getSourcesFor(item, sources) {
         const typesOnItem = item.system.baseTypes;
-        if (!typesOnItem?.length) {
+        if (!typesOnItem?.size) {
             return [];
         }
 
@@ -69,7 +70,7 @@ export class WeaponTypeTarget extends BaseTarget {
      */
     static async configure(item, weaponTypes) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(weaponTypes),

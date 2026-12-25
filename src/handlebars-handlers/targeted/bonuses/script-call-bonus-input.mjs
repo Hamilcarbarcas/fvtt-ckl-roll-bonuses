@@ -33,6 +33,38 @@ const createScriptCallData = ({ category, id, name, type, value } = {}) => {
 };
 
 /**
+ * The system's editor only takes a script call that belongs to an item. Ours live in a flag, so it gets a stand-in
+ * and the caller saves the result.
+ *
+ * @param {ItemPF} item
+ * @param {ScriptBonusData} script
+ * @param {boolean} canEdit
+ * @returns {Promise<{ command: string, name: string | null, category: string } | null>}
+ */
+const editScript = (item, script, canEdit) => {
+    const { _id: id, category, name, value } = script;
+    // The editor lists the categories of the item's type; the bonus offers them all, so pick a type that has this one
+    const types = pf1.registry.scriptCalls.get(category)?.itemTypes;
+    const type = !types?.size || types.has('attack') ? 'attack' : types.first();
+    const scriptCall = {
+        id,
+        uuid: `${item.uuid}.ScriptCall.${id}`,
+        name,
+        category,
+        value,
+        priority: 0,
+        hidden: false,
+        isMacro: false,
+        document: { uuid: item.uuid, name: item.name, type, isOwner: canEdit, pack: null },
+        toObject: () => ({ _id: id, category, name, value }),
+        update: () => { },
+    };
+    const editor = new pf1.applications.ScriptEditor({ scriptCall });
+    editor.render({ force: true });
+    return editor.promise;
+};
+
+/**
  * @param {ScriptBonusData} data
  * @return {ScriptBonusData}
  */
@@ -137,19 +169,10 @@ export function showScriptBonusEditor({
             const current = scripts[index];
 
             if (current.type === 'script') {
-                const scriptEditor = await new pf1.applications.ScriptEditor({
-                    command: current.value,
-                    name: current.name,
-                    parent: { uuid: foundry.utils.randomID(), isOwner: !!canEdit },
-                    script: current._id,
-                    scriptCall: true,
-                })
-                    .render(true, { editable: canEdit });
-
-                const result = await scriptEditor.awaitResult();
+                const result = await editScript(item, current, !!canEdit);
                 if (result) {
                     const updated = createScriptCallData({
-                        category: current.category,
+                        category: result.category || current.category,
                         id: current._id,
                         type: current.type,
                         value: result.command,

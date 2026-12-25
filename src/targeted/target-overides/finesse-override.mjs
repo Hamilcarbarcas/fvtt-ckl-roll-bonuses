@@ -33,7 +33,7 @@ export class FinesseOverride extends BaseTargetOverride {
      * @returns { boolean }
      */
     static isInvalidItemType(item) {
-        return item instanceof pf1.documents.item.ItemWeaponPF;
+        return item?.type === 'weapon';
     }
 
     /**
@@ -42,8 +42,7 @@ export class FinesseOverride extends BaseTargetOverride {
      * @param {RollData} _rollData
      */
     static prepareSourceData(item, _rollData) {
-        item.system.properties ||= {};
-        item.system.properties.fin = true;
+        item.system.properties = new Set([...(item.system.properties ?? []), 'fin']);
     }
 
     /**

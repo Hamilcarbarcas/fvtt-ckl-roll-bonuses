@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { showActionInput } from '../../handlebars-handlers/targeted/targets/action-input.mjs';
 import { toArray } from '../../util/to-array.mjs';
@@ -13,9 +14,9 @@ export class ActionTarget extends BaseTarget {
      */
     static getSourcesFor(doc) {
         const action =
-            doc instanceof pf1.actionUse.ActionUse
+            doc instanceof pf1.components.ActionUse
                 ? doc.action
-                : doc instanceof pf1.documents.item.ItemPF
+                : doc instanceof pf1.documents.ItemPF
                     ? doc.defaultAction
                     : doc;
         if (!action?.actor || !action.id || !action.item) {
@@ -74,7 +75,7 @@ export class ActionTarget extends BaseTarget {
      */
     static async configure(item, actionIds) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(actionIds),

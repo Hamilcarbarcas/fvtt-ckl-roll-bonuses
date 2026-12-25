@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { FormulaCacheHelper } from '../../util/flag-helpers.mjs';
@@ -64,7 +65,7 @@ export class DCBonus extends BaseBonus {
      */
     static async configure(item, formula) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.key]: `${formula || ''}` },
             },
@@ -100,7 +101,7 @@ export class DCBonus extends BaseBonus {
      * @param {RollData} rollData
      */
     static updateItemActionRollData(source, action, rollData) {
-        if (!(action instanceof pf1.components.ItemAction)) {
+        if (!(action instanceof pf1.models.components.Action)) {
             return;
         }
 

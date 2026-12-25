@@ -25,21 +25,20 @@ export function conditionalModToItemChangeForDamageTooltip(conditional, modifier
         return;
     }
 
-    const change = new pf1.components.ItemChange({
+    const change = new pf1.models.components.MetaChange({
         flavor: conditional.name,
         formula: modifier.formula,
-        // @ts-ignore
-        modifier: modifier.type ? pf1.config.bonusTypes[modifier.type] : modifier.type || undefined,
         operator: 'add',
         priority: 0,
-        subTarget,
+        target: subTarget,
+        type: modifier.type || 'untyped',
     });
     if (isDamage) {
         change.type = modifier.type;
     }
 
     change.value = modifier.formula;
-    change.name = change.flavor;
+    
 
     return change;
 }
@@ -67,20 +66,19 @@ export function createChange({
 }, {
     parent,
 } = { parent: undefined }) {
-    const change = new pf1.components.ItemChange({
+    const change = new pf1.models.components.MetaChange({
         flavor: name,
         formula: formula || value,
         type,
         operator,
         priority: 0,
         target,
-        _id: id,
+        ...(id ? { _id: id } : {}),
     }, {
         parent
     });
 
     change.value = value;
-    change.name = name;
 
     return change;
 }
@@ -99,18 +97,16 @@ export function createChangeForTooltip({
     value,
     target = 'damage',
 }) {
-    const label = pf1.config.bonusTypes[type] || type;
-    const change = new pf1.components.ItemChange({
+    const change = new pf1.models.components.MetaChange({
         flavor: name,
         formula: value,
-        type: label,
+        type,
         operator: 'add',
         priority: 0,
         target,
     });
 
     change.value = value;
-    change.name = name;
 
     return change;
 }
@@ -178,7 +174,7 @@ export const loadConditionals = (item, key, { useCachedFormula = false } = {}) =
 
     flags.forEach((c) => {
         if (!c.name) c.name = item.name;
-        c.modifiers.forEach((m) => {
+        Object.values(c.modifiers ?? {}).forEach((m) => {
             if (useCachedFormula) {
                 const formula = item[MODULE_NAME][key]?.conditionals?.[c._id]?.[m._id];
                 if (formula) {
@@ -191,6 +187,6 @@ export const loadConditionals = (item, key, { useCachedFormula = false } = {}) =
         });
     });
 
-    const conditionals = flags.map((d) => new pf1.components.ItemConditional(d));
+    const conditionals = flags.map((d) => new pf1.models.components.Conditional(d));
     return conditionals;
 }

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { radioInput } from '../../../handlebars-handlers/bonus-inputs/radio-input.mjs';
 import { showLabel } from '../../../handlebars-handlers/bonus-inputs/show-label.mjs';
@@ -183,7 +184,7 @@ export class RelativeSizeTarget extends BaseConditionalTarget {
      */
     static async configure(item, sizes) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(sizes),

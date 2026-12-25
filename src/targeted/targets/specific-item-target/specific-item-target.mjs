@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../../consts.mjs";
 import { showItemInput } from "../../../handlebars-handlers/targeted/targets/item-input.mjs";
 import { api } from "../../../util/api.mjs";
@@ -94,7 +95,7 @@ export class SpecificItemTarget extends BaseTarget {
      */
     static async configure(item, ids) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(ids),

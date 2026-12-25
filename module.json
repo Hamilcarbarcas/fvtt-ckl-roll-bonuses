@@ -12,8 +12,8 @@
         }
     ],
     "compatibility": {
-        "minimum": "12",
-        "verified": "13"
+        "minimum": "14",
+        "verified": "14"
     },
     "esmodules": [
         "src/main.mjs"
@@ -53,8 +53,8 @@
                 "type": "system",
                 "manifest": "https://gitlab.com/foundryvtt_pathfinder1e/foundryvtt-pathfinder1/-/releases/permalink/latest/downloads/system.json",
                 "compatibility": {
-                    "minimum": "11.4",
-                    "verified": "11.4"
+                    "minimum": "12.0",
+                    "verified": "12.1"
                 }
             }
         ]

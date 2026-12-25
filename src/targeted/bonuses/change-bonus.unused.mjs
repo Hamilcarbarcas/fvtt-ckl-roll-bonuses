@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { showLabel } from '../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { traitInput } from '../../handlebars-handlers/trait-input.mjs';
@@ -72,7 +73,7 @@ export class ChangeBonus extends BaseBonus {
     //  */
     // static async configure(item, { creatureTypes, creatureSubtypes }) {
     //     await item.update({
-    //         system: { flags: { boolean: { [this.key]: true } } },
+    //         system: { flags: { boolean: withBooleanFlags(item, this.key) } },
     //         flags: {
     //             [MODULE_NAME]: {
     //                 [this.creatureTypeKey]: toArray(creatureTypes),

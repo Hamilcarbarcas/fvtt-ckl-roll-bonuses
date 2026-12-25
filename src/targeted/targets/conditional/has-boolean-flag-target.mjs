@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { keyValueSelect } from '../../../handlebars-handlers/bonus-inputs/key-value-select.mjs';
 import { textInput } from '../../../handlebars-handlers/bonus-inputs/text-input.mjs';
@@ -108,7 +109,7 @@ export class HasBooleanFlagTarget extends BaseConditionalTarget {
      */
     static async configure(item, flag, targetOrSelf = 'target') {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: flag || '',

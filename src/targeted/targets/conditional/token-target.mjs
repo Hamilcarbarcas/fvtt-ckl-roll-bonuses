@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../../consts.mjs";
 import { checkboxInput } from '../../../handlebars-handlers/bonus-inputs/chekbox-input.mjs';
 import { showTokenInput } from "../../../handlebars-handlers/targeted/targets/token-input.mjs";
@@ -126,7 +127,7 @@ export class TokenTarget extends BaseConditionalTarget {
      */
     static async configure(item, { inverted, tokenUuids }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.#inversionKey]: !!inverted,

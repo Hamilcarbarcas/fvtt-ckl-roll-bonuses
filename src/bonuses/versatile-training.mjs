@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../consts.mjs";
 import { keyValueSelect } from '../handlebars-handlers/bonus-inputs/key-value-select.mjs';
 import { traitInput } from '../handlebars-handlers/trait-input.mjs';
@@ -45,7 +46,7 @@ export class VersatileTraining extends SpecificBonus {
      */
     static async configure(item, weaponGroup, skillIds) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: weaponGroup,
@@ -309,7 +310,7 @@ function prepareData(item, rollData) {
                     target: `skill.~${skillKey}`,
                     type: "untyped",
                     operator: "add",
-                    name: game.i18n.localize("PF1.CSTooltip"),
+                    name: game.i18n.localize("PF1.Skill.CS.Label"),
                     id: `${item.id}_${VersatileTraining.key}_${skillKey}_cs`,
                 });
                 item.actor.changes.set(csChange.id, csChange);

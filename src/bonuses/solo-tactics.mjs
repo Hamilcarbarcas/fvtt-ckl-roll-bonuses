@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../consts.mjs';
 import { showEnabledLabel } from '../handlebars-handlers/enabled-label.mjs';
 import { showActorInput } from '../handlebars-handlers/targeted/targets/actor-input.mjs';
@@ -24,7 +25,7 @@ export class SoloTactics extends SpecificBonus {
      */
     static async configure(item, actorUuid) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: actorUuid } },
         });
     }
@@ -73,7 +74,7 @@ export class SoloTactics extends SpecificBonus {
          * @param {ItemPF | ActorPF | TokenPF} _doc
          * @returns {ActorPF | undefined}
          */
-        const toActor = (_doc) => _doc instanceof pf1.documents.actor.ActorPF
+        const toActor = (_doc) => _doc instanceof pf1.documents.ActorPF
             ? _doc
             : _doc.actor;
         const selfActor = toActor(doc);

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { showActorInput } from '../../../handlebars-handlers/targeted/targets/actor-input.mjs';
 import { listFormat } from '../../../util/list-format.mjs';
@@ -84,7 +85,7 @@ export class WhileAdjacentToTarget extends BaseConditionalTarget {
      * @returns {ItemPF[]}
      */
     static _filterToApplicableSources(actor, sources, doc) {
-        const token = doc instanceof pf1.actionUse.ActionUse
+        const token = doc instanceof pf1.components.ActionUse
             ? tokenObject(doc.token) // LOCAL CHANGE #16
             : actor.getActiveTokens()[0];
 
@@ -109,7 +110,7 @@ export class WhileAdjacentToTarget extends BaseConditionalTarget {
      */
     static async configure(item, actorUuids) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(actorUuids),

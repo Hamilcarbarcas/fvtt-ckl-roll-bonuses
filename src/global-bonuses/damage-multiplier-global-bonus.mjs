@@ -45,8 +45,8 @@ export class DamageMultiplierGlobalBonus extends BaseGlobalBonus {
      * @param {[HTMLElement]} html
      * @param {AttackDialogData} data
      */
-    static updateAttackDialog(dialog, [html], data) {
-        if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    static updateAttackDialog(dialog, html, data) {
+        if (!(dialog instanceof pf1.applications.ActionDialog)) {
             return;
         }
         if (DamageMultiplierGlobalBonus.isDisabled() || DamageMultiplierGlobalBonus.isDisabledForActor(data.item?.actor)) {
@@ -130,7 +130,7 @@ export class DamageMultiplierGlobalBonus extends BaseGlobalBonus {
     }
 
     static {
-        Hooks.on('renderApplication', DamageMultiplierGlobalBonus.updateAttackDialog);
+        Hooks.on('renderActionDialog', DamageMultiplierGlobalBonus.updateAttackDialog);
         LanguageSettings.registerItemNameTranslation(this.lanceKey);
     }
 }

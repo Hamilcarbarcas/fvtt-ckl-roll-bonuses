@@ -1,5 +1,7 @@
 import { MODULE_NAME } from '../consts.mjs';
-import { LocalHookHandler, customGlobalHooks, localHooks } from '../util/hooks.mjs';
+import { getSkillName } from '../util/get-skill-name.mjs';
+import { toSkillId } from '../util/get-skills.mjs';
+import { LocalHookHandler, localHooks } from '../util/hooks.mjs';
 import { registerItemHint } from '../util/item-hints.mjs';
 import { localize } from '../util/localize.mjs';
 import { registerSetting } from '../util/settings.mjs';
@@ -59,20 +61,20 @@ const countBFlags = (items, ...flags) => {
 Hooks.once('ready', () => {
     fortuneHintLookup = {
         // @ts-ignore - because I typed Abilities too strongly and ignoring here is easier
-        [abilityFortune]: (key) => key ? pf1.config.abilities[key] : localize('PF1.Ability'),
-        [attackFortune]: (key) => !key ? localize('PF1.Attack') : key === 'melee' ? localize('PF1.Melee') : localize('PF1.Ranged'),
-        [babFortune]: () => localize('PF1.BABAbbr'),
-        [clFortune]: (_key) => localize('PF1.CasterLevel'),
-        [cmbFortune]: (_key) => localize('PF1.CMBAbbr'),
-        [concentrationFortune]: (_key) => localize('PF1.Concentration'),
-        [initFortune]: () => localize('PF1.Initiative'),
-        [initWarsightFortune]: () => localize('PF1.Initiative'),
+        [abilityFortune]: (key) => key ? pf1.config.abilities[key] : localize('PF1.AbilityScore.one'),
+        [attackFortune]: (key) => !key ? localize('PF1.Attack.one') : key === 'melee' ? localize('PF1.Melee') : localize('PF1.Ranged'),
+        [babFortune]: () => localize('PF1.BAB.Abbr'),
+        [clFortune]: (_key) => localize('PF1.CasterLevel.Label'),
+        [cmbFortune]: (_key) => localize('PF1.CMB.Abbr'),
+        [concentrationFortune]: (_key) => localize('PF1.Concentration.Label'),
+        [initFortune]: () => localize('PF1.Initiative.Label'),
+        [initWarsightFortune]: () => localize('PF1.Initiative.Label'),
         // @ts-ignore - because I typed SavingThrows too strongly and ignoring here is easier
-        [saveFortune]: (key) => key ? pf1.config.savingThrows[key] : localize('PF1.Save'),
+        [saveFortune]: (key) => key ? pf1.config.savingThrows[key]?.label : localize('PF1.Save'),
         [selfFortune]: () => localize('target-choice.self'),
         // @ts-ignore
         [skillFortune]:
-            (/** @type {SkillId | undefined} */ key, actor) => !key ? localize('PF1.Skills') : pf1.config.skills[key] || getProperty(actor?.system.skills ?? {}, key)?.name,
+            (/** @type {SkillId | undefined} */ key, actor) => !key ? localize('PF1.Skill.many') : getSkillName(actor, toSkillId(key)) || key,
     };
 });
 
@@ -89,9 +91,7 @@ class Settings {
 }
 
 registerItemHint((hintcls, actor, item, _data) => {
-    const bFlags = Object.entries(item.system?.flags?.boolean ?? {})
-        .filter(([_, value]) => !!value)
-        .map(([key, _]) => key);
+    const bFlags = [...(item.system?.flags?.boolean ?? [])];
 
     const fortunes = bFlags.filter(flag => flag.startsWith('fortune'));
     const misfortunes = bFlags.filter(flag => flag.startsWith('misfortune'));
@@ -187,63 +187,30 @@ export const handleFortune = (options) => {
 };
 
 /**
- * @this {CombatantPF}
- * @param {string} d20
- * @returns {string}
+ * @param {{ dice?: string }} options
+ * @param {number} fortuneCount
+ * @param {number} misfortuneCount
  */
-function handleInitiative(d20) {
-    const defaultParts = [];
-
-    const actor = this.actor;
-
-    const options = this.actor?.getInitiativeOptions?.() ?? {};
-    if (options.check !== false) {
-        d20 ||= pf1.dice.D20RollPF.standardRoll;
-        // #region MY OVERRIDE
-        if (actor?.items?.size) {
-            const options = {
-                dice: d20,
-                fortuneCount: 0,
-                misfortuneCount: 0,
-            };
-
-            const count = countBFlags(actor.items, fortune, misfortune, initFortune, initMisfortune, initWarsightFortune);
-
-            options.fortuneCount += count[fortune];
-            options.misfortuneCount += count[misfortune];
-
-            options.fortuneCount += count[initFortune];
-            options.misfortuneCount += count[initMisfortune];
-
-            if (count[initWarsightFortune]) {
-                options.fortuneCount += 2;
-            }
-
-            handleFortune(options);
-            d20 = options.dice;
-        }
-
-        defaultParts.push(d20);
-    }
-
-    // #region REMOVE LABEL so initiative bonus works
-    defaultParts.push(`@attributes.init.total`);
-    if (actor && game.settings.get("pf1", "initiativeTiebreaker")) {
-        // #region wrap init in parens so init bonus works
-        defaultParts.push(`((@attributes.init.total) / 100)[${game.i18n.localize("PF1.Tiebreaker")}]`);
-    }
-    const parts = CONFIG.Combat.initiative.formula ? CONFIG.Combat.initiative.formula.split(/\s*\+\s*/) : defaultParts;
-    if (!actor) return parts[0] || "0";
-    // @ts-ignore
-    return parts.filter((p) => p !== null).join(" + ");
+const applyFortune = (options, fortuneCount, misfortuneCount) => {
+    if (!fortuneCount && !misfortuneCount) return;
+    const result = { dice: options.dice, fortuneCount, misfortuneCount };
+    handleFortune(result);
+    options.dice = result.dice;
 };
 
-Hooks.once('init', () => {
-    libWrapper.register(MODULE_NAME, 'pf1.documents.CombatantPF.prototype._getInitiativeFormula', handleInitiative, libWrapper.OVERRIDE);
-});
+Hooks.on('pf1.roll.initiative.configure', (
+    /** @type {ActorPF} */ actor,
+    /** @type {{ dice?: string; }} */ options,
+) => {
+    if (!actor?.items?.size) return;
 
-// item use does not fire through this hook, so it needs its own dice handling below
-Hooks.on(customGlobalHooks.d20Roll, ( /** @type {{ dice?: any; fortuneCount: any; misfortuneCount: any; actionID?: any; }} */ options) => handleFortune(options));
+    const count = countBFlags(actor.items, fortune, misfortune, initFortune, initMisfortune, initWarsightFortune);
+    applyFortune(
+        options,
+        count[fortune] + count[initFortune] + (count[initWarsightFortune] ? 2 : 0),
+        count[misfortune] + count[initMisfortune],
+    );
+});
 
 const actionUseProcessFortune = (
     /** @type {ActionUse} */ actionUse,
@@ -254,7 +221,7 @@ const actionUseProcessFortune = (
     const options = {
         fortuneCount: 0,
         misfortuneCount: 0,
-        dice: actionUse.shared.dice,
+        dice: actionUse.shared.config.dice,
     }
 
     if (item.hasItemBooleanFlag(selfFortune)) {
@@ -302,64 +269,39 @@ const actionUseProcessFortune = (
     misfortunesToFind.forEach((f) => options.misfortuneCount += count[f]);
 
     handleFortune(options);
-    actionUse.shared.dice = options.dice;
+    actionUse.shared.config.dice = options.dice;
 };
 LocalHookHandler.registerHandler(localHooks.actionUseProcess, actionUseProcessFortune)
 
-Hooks.on('pf1PreActorRollSkill', (
+Hooks.on('pf1.roll.skill.configure', (
     /** @type {ActorPF} */ actor,
+    /** @type {string} */ skillId,
     /** @type {{ fortuneCount: number; misfortuneCount: number; }} */ options,
-    /** @type {string} */ skillId
 ) => {
     let fortuneCount = 0;
     let misfortuneCount = 0;
 
-    const count = countBFlags(actor?.items, fortune, misfortune, skillFortune, skillMisfortune, `${skillFortune}_${skillId}`, `${skillMisfortune}_${skillId}`);
+    const count = countBFlags(actor?.items, fortune, misfortune, skillFortune, skillMisfortune);
+    // Flags saved before v14 carry the old skill ids.
+    actor?.items.forEach((item) => {
+        if (!item.isActive) return;
+        for (const flag of item.system.flags?.boolean ?? []) {
+            const [type, ...rest] = flag.split('_');
+            if (toSkillId(rest.join('_')) !== skillId) continue;
+            if (type === skillFortune) fortuneCount++;
+            else if (type === skillMisfortune) misfortuneCount++;
+        }
+    });
 
     fortuneCount += count[fortune];
     misfortuneCount += count[misfortune];
     fortuneCount += count[skillFortune];
     misfortuneCount += count[skillMisfortune];
 
-    fortuneCount += count[`${skillFortune}_${skillId}`];
-    misfortuneCount += count[`${skillMisfortune}_${skillId}`];
-
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 });
 
-Hooks.on('pf1PreActorRollAttack', (
-    /** @type {ActorPF} */ actor,
-    /** @type {{ melee: boolean, fortuneCount: number; misfortuneCount: number; }} */ options,
-) => {
-    let fortuneCount = 0;
-    let misfortuneCount = 0;
-
-    let rangeFortune = attackFortune;
-    let rangeMisfortune = attackMisfortune;
-    if (options.melee) {
-        rangeFortune += '_melee';
-        rangeMisfortune += '_melee';
-    }
-    else {
-        rangeFortune += '_ranged';
-        rangeMisfortune += '_ranged';
-    }
-
-    const count = countBFlags(actor?.items, fortune, misfortune, attackFortune, attackMisfortune, rangeFortune, rangeMisfortune);
-
-    fortuneCount += count[fortune];
-    misfortuneCount += count[misfortune];
-    fortuneCount += count[attackFortune];
-    misfortuneCount += count[attackMisfortune];
-    fortuneCount += count[rangeFortune];
-    misfortuneCount += count[rangeMisfortune];
-
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
-});
-
-Hooks.on('pf1PreActorRollBab', (
+Hooks.on('pf1.roll.bab.configure', (
     /** @type {ActorPF} */ actor,
     /** @type {{ fortuneCount: number; misfortuneCount: number; }} */ options,
 ) => {
@@ -373,22 +315,18 @@ Hooks.on('pf1PreActorRollBab', (
     fortuneCount += count[babFortune];
     misfortuneCount += count[babMisfortune];
 
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 });
 
-Hooks.on('pf1PreActorRollCl', (
+Hooks.on('pf1.roll.cl.configure', (
     /** @type {{ items: EmbeddedCollection<ItemPF>; }} */ actor,
+    /** @type {{ identifier: string }} */ spellcasting,
     /** @type {{ rollData: RollData; fortuneCount: number; misfortuneCount: number; }} */ options,
-    /** @type {string | number} */ bookId,
 ) => {
     let fortuneCount = 0;
     let misfortuneCount = 0;
 
-    const name = options.rollData.spells[bookId].name;
-    const ids = Object.entries(options.rollData.spells)
-        .filter(([_id, value]) => value.name === name)
-        .map(([id, _value]) => id);
+    const ids = [spellcasting.identifier];
 
     const idFortunes = ids.map((id) => `${clFortune}_${id}`);
     const idMisfortunes = ids.map((id) => `${clMisfortune}_${id}`);
@@ -403,22 +341,18 @@ Hooks.on('pf1PreActorRollCl', (
     idFortunes.forEach((id) => fortuneCount += count[id]);
     idMisfortunes.forEach((id) => misfortuneCount += count[id]);
 
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 });
 
-Hooks.on('pf1PreActorRollConcentration', (
+Hooks.on('pf1.roll.concentration.configure', (
     /** @type {ActorPF} */ actor,
+    /** @type {{ identifier: string }} */ spellcasting,
     /** @type {{ rollData: RollData; fortuneCount: number; misfortuneCount: number; }} */ options,
-    /** @type {string | number} */ bookId,
 ) => {
     let fortuneCount = 0;
     let misfortuneCount = 0;
 
-    const name = options.rollData.spells[bookId].name;
-    const ids = Object.entries(options.rollData.spells)
-        .filter(([_id, value]) => value.name === name)
-        .map(([id, _value]) => id);
+    const ids = [spellcasting.identifier];
 
     const idFortunes = ids.map((id) => `${concentrationFortune}_${id}`);
     const idMisfortunes = ids.map((id) => `${concentrationMisfortune}_${id}`);
@@ -433,14 +367,13 @@ Hooks.on('pf1PreActorRollConcentration', (
     idFortunes.forEach((id) => fortuneCount += count[id]);
     idMisfortunes.forEach((id) => misfortuneCount += count[id]);
 
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 });
 
 const handleAbility = (
     /** @type {ActorPF} */ actor,
+    /** @type {keyof Abilities} */ ability,
     /** @type {{ fortuneCount: number; misfortuneCount: number; }} */ options,
-    /** @type {keyof Abilities} */ ability
 ) => {
     let fortuneCount = 0;
     let misfortuneCount = 0;
@@ -455,15 +388,14 @@ const handleAbility = (
     fortuneCount += count[`${abilityFortune}_${ability}`];
     misfortuneCount += count[`${abilityMisfortune}_${ability}`];
 
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 };
-Hooks.on('pf1PreActorRollAbility', handleAbility);
+Hooks.on('pf1.roll.ability.configure', handleAbility);
 
 const handleSavingThrow = (
     /** @type {ActorPF} */ actor,
+    /** @type {keyof SavingThrows} */ savingThrowId,
     /** @type {{ fortuneCount: number; misfortuneCount: number; }} */ options,
-    /** @type {keyof SavingThrows} */ savingThrowId
 ) => {
     let fortuneCount = 0;
     let misfortuneCount = 0;
@@ -478,13 +410,6 @@ const handleSavingThrow = (
     fortuneCount += count[`${saveFortune}_${savingThrowId}`];
     misfortuneCount += count[`${saveMisfortune}_${savingThrowId}`];
 
-    options.fortuneCount = fortuneCount;
-    options.misfortuneCount = misfortuneCount;
+    applyFortune(options, fortuneCount, misfortuneCount);
 };
-Hooks.on('pf1PreActorRollSave', handleSavingThrow);
-
-//** At some point I should use this afterwards instead of beforehand */
-// const test = (...args) => {
-//     debugger;
-// }
-// Hooks.on('pf1PreD20Roll', test);
+Hooks.on('pf1.roll.save.configure', handleSavingThrow);

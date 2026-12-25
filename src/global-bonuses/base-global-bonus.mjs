@@ -90,7 +90,7 @@ export class BaseGlobalBonus {
      * @returns {boolean}
      */
     static isDisabledForActor(actor) {
-        return !(actor instanceof pf1.documents.actor.ActorBasePF)
+        return !(actor instanceof pf1.documents.ActorPF)
             || !!actor.getFlag(MODULE_NAME, this.actorDisabledFlag);
     }
 }

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { handleBonusesFor } from '../../target-and-bonus-join.mjs';
@@ -86,7 +87,7 @@ export class DiceTransformBonus extends BaseBonus {
     }
 
     static {
-        Hooks.on('pf1PreDamageRoll', DiceTransformBonus.preDamageRoll);
+        Hooks.on('pf1.action.damage.configure', (action, _options, { rollData, parts }) => DiceTransformBonus.preDamageRoll(action, rollData, parts));
         Hooks.on(customGlobalHooks.getDamageTooltipSources, DiceTransformBonus.transformTooltip);
     }
 
@@ -148,7 +149,7 @@ export class DiceTransformBonus extends BaseBonus {
      */
     static async configure(item, formula, priority) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: formula,

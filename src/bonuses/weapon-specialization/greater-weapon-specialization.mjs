@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // https://www.d20pfsrd.com/feats/combat-feats/weapon-specialization-combat/
 // +2 damage on selected weapon type - requires Greater Weapon Focus and Weapon Specialization with selected weapon
 
@@ -32,7 +33,7 @@ export class WeaponSpecializationGreater extends SpecificBonus {
      */
     static async configure(item, weaponType) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: weaponType } },
         });
     }
@@ -102,11 +103,11 @@ registerItemHint((hintcls, actor, item, _data) => {
     }
 
     const baseTypes = item.system.baseTypes;
-    if (!baseTypes?.length) return;
+    if (!baseTypes?.size) return;
 
     const specializations = WeaponSpecializationGreater.getGreaterSpecializedWeapons(actor);
     if (intersects(baseTypes, specializations)) {
-        return hintcls.create(`+2 ${localize('PF1.Damage')}`, [], { hint: WeaponSpecializationGreater.label });
+        return hintcls.create(`+2 ${localize('PF1.Damage.Label')}`, [], { hint: WeaponSpecializationGreater.label });
     }
 });
 
@@ -114,7 +115,7 @@ registerItemHint((hintcls, actor, item, _data) => {
  * @param {ActionUse} actionUse
  */
 function addWeaponSpecialization({ actor, item, shared }) {
-    if (!actor || !item.system.baseTypes?.length) {
+    if (!actor || !item.system.baseTypes?.size) {
         return;
     }
 
@@ -133,7 +134,7 @@ Hooks.on(customGlobalHooks.actionUseAlterRollData, addWeaponSpecialization);
 export function getGreaterWeaponSpecializaitonConditional(item) {
     const actor = item.actor;
     const baseTypes = item.system.baseTypes;
-    if (!actor || !baseTypes?.length) {
+    if (!actor || !baseTypes?.size) {
         return;
     }
 
@@ -141,7 +142,7 @@ export function getGreaterWeaponSpecializaitonConditional(item) {
     const overlap = intersection(baseTypes, specializations)
     if (overlap.length) {
         const source = actor.itemFlags?.boolean[WeaponSpecializationGreater.key]?.sources?.find((s) => overlap.includes(s.flags[MODULE_NAME]?.[WeaponSpecializationGreater.key]));
-        return new pf1.components.ItemConditional({
+        return new pf1.models.components.Conditional({
             default: true,
             name: source?.name ?? '',
             modifiers: [{
@@ -167,7 +168,7 @@ function getDamageTooltipSources(item, sources) {
     const name = WeaponSpecializationGreater.label;
 
     const baseTypes = item.system.baseTypes;
-    if (!baseTypes?.length) return sources;
+    if (!baseTypes?.size) return sources;
 
     const specializations = WeaponSpecializationGreater.getGreaterSpecializedWeapons(actor);
     if (intersects(baseTypes, specializations)) {

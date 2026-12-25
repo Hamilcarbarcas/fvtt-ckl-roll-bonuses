@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // https://www.d20pfsrd.com/classes/hybrid-classes/investigator/investigator-talents/paizo-investigator-talents/empathy/
 
 // Increases the amount of dice rolled with inspiration for specific skills (like Empathy linked above)
@@ -33,7 +34,7 @@ export class InspirationExtraDie extends SpecificBonus {
      */
     static async configure(item, skillIds) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: skillIds } },
         });
     }

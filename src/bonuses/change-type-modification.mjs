@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../consts.mjs';
 import { radioInput } from '../handlebars-handlers/bonus-inputs/radio-input.mjs';
 import { textInputAndKeyValueSelect } from '../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs';
@@ -16,8 +17,8 @@ const setTypes = /** @type {const} */ (['add', 'set']);
  */
 const setLabelKey = (id) => {
     switch (id) {
-        case 'add': return 'PF1.Application.ChangeEditor.Operator.Add';
-        case 'set': return 'PF1.Application.ChangeEditor.Operator.Set';
+        case 'add': return 'PF1.Application.ChangeEditor.Operator.add.Label';
+        case 'set': return 'PF1.Application.ChangeEditor.Operator.set.Label';
     }
 };
 
@@ -43,7 +44,7 @@ export class ChangeTypeModification extends SpecificBonus {
      */
     static async configure(item, formula, type, addOrSet) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [ChangeTypeModification.formulaKey]: formula + '',

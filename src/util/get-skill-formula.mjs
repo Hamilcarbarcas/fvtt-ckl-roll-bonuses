@@ -29,8 +29,8 @@ export const getSkillFormula = (actor, rollData, skillId, {
     }
 
     // Add armor check penalty
-    if (skl.acp && rollData.attributes.acp.skill !== 0) {
-        parts.push(`-@attributes.acp.skill[${game.i18n.localize("PF1.ACPLong")}]`);
+    if (skl.acp && rollData.attributes.acp?.skill) {
+        parts.push(`-@attributes.acp.skill[${game.i18n.localize("PF1.ACP.Label")}]`);
     }
 
     // Add Wound Thresholds info
@@ -40,12 +40,12 @@ export const getSkillFormula = (actor, rollData, skillId, {
     }
 
     // Gather changes
-    const skillDataPathPart = subSkillId ? `${mainSkillId}.subSkills.${subSkillId}` : mainSkillId;
+    const skillDataPathPart = skl.path ?? skillId;
 
     const validChanges = actor.changes?.filter((/** @type {ItemChange} */ c) =>
         c.getTargets(actor).includes(`system.skills.${skillDataPathPart}.mod`)
     ) ?? [];
-    const changes = pf1.documents.actor.changes.getHighestChanges(validChanges, { ignoreTarget: true });
+    const changes = pf1.utils.changes.getHighestChanges(validChanges, { ignoreTarget: true });
 
     // Add changes
     for (const c of changes) {
@@ -58,7 +58,7 @@ export const getSkillFormula = (actor, rollData, skillId, {
         }
     }
 
-    const formula = [pf1.dice.D20RollPF.standardRoll, ...parts].slice(includeD20 ? 0 : 1).join(" + ");
+    const formula = [pf1.dice.D20RollPF.STANDARD_ROLL, ...parts].slice(includeD20 ? 0 : 1).join(" + ");
     const roll = new Roll(formula, rollData);
     return roll.formula;
 }

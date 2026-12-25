@@ -13,7 +13,7 @@ import { templates } from "../../templates.mjs";
 
 // @ts-ignore
 /** @extends {DocumentSheet<TokenSelectorOptions, ItemPF>} */
-export class TokenSelectorApp extends DocumentSheet {
+export class TokenSelectorApp extends foundry.appv1.api.DocumentSheet {
     /** @override */
     static get defaultOptions() {
         const options = super.defaultOptions;

@@ -149,6 +149,7 @@ registerItemHint((hintcls, actor, item, _data) => {
  * @param {boolean} [options.skipGenericTarget]
  * @param {never} [options.specificBonusType]
  * @param {U} [options.specificTargetType]
+ * @param {(targetType: typeof BaseTarget, source: ItemPF, thing: ActionUse | ItemPF | ItemAction) => boolean} [options.targetMatcher]
  * @param {'some' | 'every'} [options.thingsFilter]
  * @returns {void}
  */
@@ -163,6 +164,7 @@ registerItemHint((hintcls, actor, item, _data) => {
  * @param {boolean} [options.skipGenericTarget]
  * @param {T} [options.specificBonusType]
  * @param {U} [options.specificTargetType]
+ * @param {(targetType: typeof BaseTarget, source: ItemPF, thing: ActionUse | ItemPF | ItemAction) => boolean} [options.targetMatcher]
  * @param {'some' | 'every'} [options.thingsFilter]
  * @returns {void}
  */
@@ -176,6 +178,7 @@ registerItemHint((hintcls, actor, item, _data) => {
  * @param {boolean} [options.skipGenericTarget]
  * @param {T | never} [options.specificBonusType]
  * @param {U} [options.specificTargetType]
+ * @param {(targetType: typeof BaseTarget, source: ItemPF, thing: ActionUse | ItemPF | ItemAction) => boolean} [options.targetMatcher]
  * @param {'some' | 'every'} [options.thingsFilter]
  */
 export const handleBonusesFor = (
@@ -185,8 +188,9 @@ export const handleBonusesFor = (
         skipGenericTarget = false,
         specificBonusType = undefined,
         specificTargetType = undefined,
+        targetMatcher = (targetType, source, thing) => targetType.doesTargetInclude(source, thing),
         thingsFilter = 'some',
-    } = {}
+    } = {},
 ) => {
     things = toArray(things);
 
@@ -203,12 +207,12 @@ export const handleBonusesFor = (
     } else {
         const targetKeys = specificTargetType
             ? [specificTargetType.key]
-            : (api.allTargetTypes
+            : api.allTargetTypes
                 .filter((targetType) => !skipGenericTarget || !targetType.isGenericTarget)
-                .map((targetType) => targetType.key));
+                .map((targetType) => targetType.key);
 
         sources = intersection(Object.keys(actor.itemFlags.boolean), targetKeys)
-            .flatMap((key) => actor.itemFlags?.boolean[key].sources)
+            .flatMap((key) => actor.itemFlags?.boolean[key]?.sources ?? [])
             .filter(truthiness)
             // filter down to unique items in case one source item is affecting this target item through multiple "targets"
             .filter((sourceItem, i, self) => self.findIndex((nestedTarget) => sourceItem.id === nestedTarget.id) === i);
@@ -216,18 +220,18 @@ export const handleBonusesFor = (
 
     sources
         .filter((sourceItem) => {
-            const targets = sourceItem[MODULE_NAME].targets
+            const targets = (sourceItem[MODULE_NAME]?.targets ?? [])
                 .filter((targetType) => !skipGenericTarget || !targetType.isGenericTarget);
             const someOrEvery = sourceItem.getFlag(MODULE_NAME, 'target-toggle') === 'all' ? 'every' : 'some';
             return !!targets.length
-                && targets[someOrEvery]((sourceTarget) => things[thingsFilter]((thing) => sourceTarget.doesTargetInclude(sourceItem, thing)));
+                && targets[someOrEvery]((sourceTarget) => things[thingsFilter]((thing) => targetMatcher(sourceTarget, sourceItem, thing)));
         })
         .forEach((sourceItem) => sourceItem[MODULE_NAME].bonuses.forEach((bonusType) => {
             if (!specificBonusType || bonusType === specificBonusType) {
                 func(bonusType, sourceItem);
             }
         }));
-}
+};
 
 /**
  * @template {typeof BaseConditionalBonus} t
@@ -258,7 +262,7 @@ export const handleConditionalBonusesFor = (
     let sources = actor.itemFlags?.boolean[specificBonusType.key]?.sources || [];
     sources
         .filter((sourceItem) => {
-            const targets = sourceItem[MODULE_NAME].targets
+            const targets = (sourceItem[MODULE_NAME]?.targets ?? [])
                 .filter(isBaseConditionalTarget);
             const someOrEvery = sourceItem.getFlag(MODULE_NAME, 'target-toggle') === 'all' ? 'every' : 'some';
             return !!targets.length
@@ -330,13 +334,13 @@ LocalHookHandler.registerHandler(localHooks.actionUseFootnotes, addFootnotes);
  * @param {string[]} parts
  * @param {ItemChange[]} changes
  */
-function onPreRollAttack(action, config, rollData, rollOptions, parts, changes) {
+function onPreRollAttack(action, config, rollOptions, { rollData, parts, changes }) {
     handleBonusesFor(
         action,
         (bonusType, sourceItem) => bonusType.modifyPreRollAttack(sourceItem, action, config, rollData, rollOptions, parts, changes)
     );
 }
-Hooks.on('pf1PreAttackRoll', onPreRollAttack);
+Hooks.on('pf1.action.attack.configure', onPreRollAttack);
 
 /**
  * Add attack bonus to actor's Combat attacks column tooltip
@@ -413,12 +417,12 @@ const preRollChatAttackAddAttack = async (chatAttack, args) => {
 }
 LocalHookHandler.registerHandler(localHooks.preRollChatAttackAddAttack, preRollChatAttackAddAttack);
 
-Hooks.on('renderItemSheet', (
+Hooks.on('renderItemSheetPF', (
     /** @type {ItemSheetPF} */ { actor, isEditable, item },
-    /** @type {[HTMLElement]} */[html],
+    /** @type {HTMLElement} */ html,
     /** @type {unknown} */ _data
 ) => {
-    if (!(item instanceof pf1.documents.item.ItemPF)) return;
+    if (!(item instanceof pf1.documents.ItemPF)) return;
 
     item[MODULE_NAME].bonuses.forEach((bonusType) => {
         bonusType.showInputOnItemSheet({ actor, item, isEditable, html });

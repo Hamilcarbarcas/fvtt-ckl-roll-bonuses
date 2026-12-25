@@ -19,27 +19,20 @@ export const onSkillSheetRender = ({
     rowCallback = undefined
 }, tooltip) => {
     Hooks.on('renderActorSheetPF', (
-    /** @type {{ _skillsLocked: boolean; }} */ _app,
-    /** @type {{ find: (arg0: string) => { (): any; new (): any; each: { (arg0: { (_: any, element: HTMLElement): void; }): void; new (): any; }; }; }} */ html,
-    /** @type {{ actor: ActorPF; }} */ { actor }
+        /** @type {{ actor: ActorPF }} */ { actor },
+        /** @type {HTMLElement} */ html,
     ) => {
         const sourceItems = getSkillIds(actor, key, skillKey);
 
         if (!sourceItems?.length) return;
 
-        html.find('.tab.skills .skills-list li.skill, .tab.skills .skills-list li.sub-skill').each((_, li) => {
-            const getSkillId = () => {
-                const skillId = li.getAttribute('data-skill');
-                const subId = li.getAttribute('data-sub-skill');
-                return /** @type {SkillId} */ (
-                    subId
-                        ? `${skillId}.${subId}`
-                        : skillId
-                );
-            }
-
-            const skillId = getSkillId();
+        html.querySelectorAll('.tab.skills [data-skill]:has(.skill-name)').forEach((li) => {
+            const skillId = li.dataset.skill;
             if (!skillId) return;
+            // The sheet redraws in parts: skip rows this handler already marked.
+            const mark = `ckl-${key}`;
+            if (li.classList.contains(mark)) return;
+            li.classList.add(mark);
             const sources = sourceItems.filter((source) => source.ids.includes(skillId)).map(x => x.source);
             if (!sources.length) return;
 

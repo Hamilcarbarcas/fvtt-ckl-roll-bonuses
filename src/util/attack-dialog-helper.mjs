@@ -22,7 +22,7 @@ export const addCheckToAttackDialog = (
         title = undefined,
     } = {},
 ) => {
-    if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    if (!(dialog instanceof pf1.applications.ActionDialog)) {
         return;
     }
 
@@ -32,21 +32,26 @@ export const addCheckToAttackDialog = (
 
     const group = isConditional ? 'conditionals' : 'flags';
 
-    let container = html.querySelector(`div.form-group.stacked.${group}`);
+    let container = html.querySelector(`fieldset.roll-bonuses-${group} .form-group`);
 
     if (!container) {
         container = document.createElement('div');
-        container.classList.add('form-group', 'stacked', group);
-        const label = document.createElement('label');
+        container.classList.add('form-group', 'stacked', 'flags');
+        const fieldset = document.createElement('fieldset');
+        fieldset.classList.add(`roll-bonuses-${group}`);
+        const legend = document.createElement('legend');
         const labelText = isConditional
-            ? localize('PF1.Conditionals')
-            : localize('PF1.Misc');
-        label.textContent = ` ${labelText} `;
-        container.appendChild(label);
+            ? localize('PF1.Conditionals.many')
+            : localize('PF1.Misc.Label');
+        legend.textContent = labelText;
+        fieldset.append(legend, container);
 
-        const sibling = html.querySelector('.form-group.flags') || html.querySelector('.form-group');
-        if (sibling) {
-            sibling.after(container);
+        const groups = html.querySelector('.flag-groups');
+        if (groups) {
+            groups.append(fieldset);
+        }
+        else {
+            html.querySelector('.form-group')?.after(fieldset);
         }
     }
 
@@ -60,26 +65,24 @@ export const addCheckToAttackDialog = (
 
         // Apply the default once per dialog; the dialog re-renders on every change, and an
         // unticked default must stay unticked.
-        if (checked && !DialogValueTracker.has(dialog.appId, key)) {
-            DialogValueTracker.track(dialog.appId, key);
+        if (checked && !DialogValueTracker.has(dialog.id, key)) {
+            DialogValueTracker.track(dialog.id, key);
         }
 
         const input = document.createElement('input');
         input.setAttribute('type', 'checkbox');
         input.setAttribute('name', key);
-        if (isConditional) {
-            input.classList.add('conditional');
-        }
+        // No `conditional` or `flag` class: PF1 looks those up among its own options.
         if (title) {
             input.setAttribute('title', title);
         }
 
-        input.checked = DialogValueTracker.getTracked(dialog.appId, key);
+        input.checked = DialogValueTracker.getTracked(dialog.id, key);
         input.addEventListener('change', function () {
             if (this.checked) {
-                DialogValueTracker.track(dialog.appId, key);
+                DialogValueTracker.track(dialog.id, key);
             } else {
-                DialogValueTracker.track(dialog.appId, key, false);
+                DialogValueTracker.track(dialog.id, key, false);
             }
         });
 
@@ -110,7 +113,7 @@ export const addTextInputToAttackDialog = (
         value = '',
     },
 ) => {
-    if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    if (!(dialog instanceof pf1.applications.ActionDialog)) {
         return;
     }
 
@@ -118,7 +121,7 @@ export const addTextInputToAttackDialog = (
         label = localize(key);
     }
 
-    let container = html.querySelector('div.form-group:has(input[name="damage-bonus"])');
+    let container = html.querySelector('div.form-group:has(input[name="damageBonus"])');
 
     if (container) {
         const formGroup = document.createElement('div');
@@ -138,14 +141,13 @@ export const addTextInputToAttackDialog = (
         formFields.appendChild(icon);
 
         const input = document.createElement('input');
-        input.classList.add('attribute');
         input.setAttribute('name', key);
         input.setAttribute('placeholder', placeholder);
         input.setAttribute('type', 'text');
-        input.value = DialogValueTracker.getTracked(dialog.appId, key) || value;
+        input.value = DialogValueTracker.getTracked(dialog.id, key) || value;
 
         input.addEventListener('change', function () {
-            DialogValueTracker.track(dialog.appId, key, this.value);
+            DialogValueTracker.track(dialog.id, key, this.value);
         });
         formFields.appendChild(input);
 
@@ -154,7 +156,7 @@ export const addTextInputToAttackDialog = (
     }
 }
 
-/** @typedef {number} AppId */
+/** @typedef {string} AppId */
 
 class DialogValueTracker {
 
@@ -174,7 +176,7 @@ class DialogValueTracker {
         // remove any tracked ids that are no longer on screen
         const toRemove = [...this.#trackedApplications.keys()]
             // @ts-ignore
-            .filter((key) => !ui.windows[key]);
+            .filter((key) => key !== id && !foundry.applications.instances.has(key));
         for (const key of toRemove) {
             this.#removeApp(key);
         }
@@ -216,7 +218,8 @@ class DialogValueTracker {
  * @returns {ActionUseFormData[K] | undefined}
  */
 export const getFormData = (actionUse, key) => {
-    const formValue = actionUse.formData?.[key];
+    // Accepts the ActionUse or its shared data. The dialog merges every named input into `config`.
+    const formValue = (actionUse.shared ?? actionUse).config?.[key];
     return formValue;
 }
 

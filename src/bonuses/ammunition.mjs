@@ -32,7 +32,7 @@ function getConditionalParts(actionUse, result, atk, index) {
         if (attack) {
             const label = `${attack}`.trim().endsWith(']')
                 ? ''
-                : `[${localize('PF1.AmmunitionAbbr')}]`;
+                : `[${localize('PF1.AmmoUsage.Abbr')}]`;
             result['attack.normal'].push(`${attack}${label}`);
         }
 
@@ -50,7 +50,7 @@ function getConditionalParts(actionUse, result, atk, index) {
 
         const hasEnhBonus = itemEnh || enhData.total;
         if (ammoMw && !hasEnhBonus && !itemMw) {
-            result['attack.normal'].push(`1[${localize('PF1.AmmunitionAbbr')} - ${localize('PF1.Masterwork')}]`)
+            result['attack.normal'].push(`1[${localize('PF1.AmmoUsage.Abbr')} - ${localize('PF1.Masterwork')}]`)
         }
         else if (enhData.ammo && enhData.action) {
             let itemMwOffset = 0;
@@ -59,7 +59,7 @@ function getConditionalParts(actionUse, result, atk, index) {
             }
             const diff = (enhData.ammo.total > enhData.action.total) ? (enhData.total - enhData.action.total) : 0;
             if (diff > 0) {
-                const label = `${localize('PF1.AmmunitionAbbr')} ${localize('PF1.EnhancementBonus')}`;
+                const label = `${localize('PF1.AmmoUsage.Abbr')} ${localize('PF1.Enhancement.Bonus')}`;
                 if (enhData.total - itemMwOffset) {
                     result['attack.normal'].push(`${diff - itemMwOffset}[${label} (${enhData.total})]`);
                 }
@@ -81,7 +81,7 @@ function getConditionalParts(actionUse, result, atk, index) {
 
                 const label = damage.formula?.trim().endsWith(']')
                     ? ''
-                    : `[${localize('PF1.AmmunitionAbbr')}]`;
+                    : `[${localize('PF1.AmmoUsage.Abbr')}]`;
                 /** @type {ConditionalPart} */
                 const damageResult = [
                     `${damage.formula}${label}`,
@@ -104,11 +104,7 @@ Hooks.on(customGlobalHooks.getConditionalParts, getConditionalParts);
  */
 async function addEffectNotes(chatAttack) {
     if (chatAttack.ammo) {
-        let ammo = chatAttack.actor.items.get(chatAttack.ammo.id);
-        if (!ammo) {
-            const containerItems = chatAttack.actor.itemTypes.container.flatMap((c) => [...c.items]);
-            ammo = containerItems.find((x) => x.id === chatAttack.ammo.id);
-        }
+        const ammo = chatAttack.actor.items.get(chatAttack.ammo.id);
         if (ammo) {
             const note = ammo.getFlag(MODULE_NAME, ammoEffectKey);
             if (note) {
@@ -119,12 +115,12 @@ async function addEffectNotes(chatAttack) {
 }
 LocalHookHandler.registerHandler(localHooks.chatAttackEffectNotes, addEffectNotes);
 
-Hooks.on('renderItemSheet', (
+Hooks.on('renderItemSheetPF', (
     /** @type {ItemSheetPF} */ { isEditable, item },
-    /** @type {[HTMLElement]} */[html],
+    html,
     /** @type {unknown} */ _data
 ) => {
-    if (!(item instanceof pf1.documents.item.ItemLootPF) || item.subType !== 'ammo') {
+    if (item?.type !== 'ammo') {
         return;
     }
 
@@ -178,7 +174,7 @@ Hooks.on('renderItemSheet', (
         item,
         journal,
         key: ammoBaneCreatureType,
-        label: localize('PF1.CreatureType'),
+        label: localize('PF1.CreatureType.one'),
         parent: html,
         tooltip: localizeBonusTooltip('target_bane'),
     }, {
@@ -191,7 +187,7 @@ Hooks.on('renderItemSheet', (
         item,
         journal,
         key: ammoBaneCreatureSubtype,
-        label: localize('PF1.CreatureSubTypes.Single'),
+        label: localize('PF1.CreatureSubtype.one'),
         parent: html,
         tooltip: localizeBonusTooltip('target_bane'),
     }, {

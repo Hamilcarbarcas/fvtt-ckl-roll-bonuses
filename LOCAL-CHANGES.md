@@ -4,8 +4,8 @@ Record of every change on the `local-mods` branch that is not in upstream
 (`dmrickey/fvtt-ckl-roll-bonuses`). Each entry says what changed, why, and whether it is ready
 to offer upstream as a pull request. Add an entry for every new local change.
 
-- **Branch:** `local-mods`
-- **Merged up to:** upstream 2.23.5 (`main` at `faa823c`, merge commit `a07f758`)
+- **Branch:** `v14` (Foundry 14, PF1 v12; see entry 19). `local-mods` is the Foundry 13 line
+- **Merged up to:** upstream 2.24.0 (`14ec581`). `local-mods` is at 2.23.5 (`faa823c`)
 - **module.json version:** `99.0.0` (local marker so Foundry never offers an "update")
 - **Build step:** none. Foundry loads `src/main.mjs` directly, and the live module folder is a
   symlink to this checkout, so edits are live.
@@ -333,3 +333,41 @@ actor's copy of Combat Stamina whose script calls still name macros deleted from
 pack in the embedded-macros cleanup.
 
 **Change.** Return null when `fromUuid` finds nothing, matching the system.
+
+## 19. Foundry 14 and PF1 v12 port
+
+- **Status:** Local only. A stopgap: drop it if upstream releases its own v14 version
+- **Commit:** uncommitted (2026-12-23)
+- **Files:** most of `src/`, `module.json`. No Foundry 13 support on this branch
+- **Tested:** syntax, imports and wrap targets only. Not run in Foundry yet
+
+**Kept the same.** Flag names, the API on `game.modules.get('ckl-roll-bonuses').api`, and the
+`ckl-roll-bonuses_*` hooks, so items need no conversion here and dependent modules keep working.
+
+**Patches replaced by PF1 hooks.** Skill, save, initiative, caster level, concentration and BAB rolls
+use `pf1.roll.*.configure` and `.changes`. Attack rolls use `pf1.action.attack.configure`. The d20 roll,
+saving throw, initiative and embedded-document patches are gone.
+
+**Patches kept, because PF1 has no hook for them.**
+
+| Patch | Why |
+|---|---|
+| `pf1.utils.formula.actionDamage` | The damage shown on sheets is worked out here, with no hook |
+| `ActionUse#handleConditionals` | Our conditional modifiers and dice transforms go in while PF1 sorts its own |
+| `ItemPF#_executeScriptCalls`, `ScriptCall#getDelegate` | Script Call bonuses run in PF1's list, by priority |
+| `Change#evaluate` | Fate's Favored and Change Type Modification alter a change's value |
+| Core dice: `Roll#evaluateSync`, `_evaluateASTSync`, `DiceTerm#_evaluateSync` | `forceSync` rolls |
+| The other wraps in `src/main.mjs` | They add to a result and call the original |
+
+**Switched off.** These files stay but are not loaded (`src/bonuses/_init-specific-bonuses.mjs`):
+Armor Focus and Improved Armor Focus, permanent skill bonuses (deprecated upstream), Skill Rank Override,
+Take 10, Versatile Skill, Versatile Training. An item set up with one keeps its flags; the bonus does nothing.
+
+**Migrations.** The old data migrations (v1 to v6, v23) expect PF1 v11 data and are not loaded. A world
+must have been opened with 2.23 or later on Foundry 13 first.
+
+**Old-style windows.** The bonus picker, the item, actor and token pickers, and the settings windows still use
+Application V1, which Foundry 14 supports.
+
+**Changes to earlier entries.** Entry 9: skill ids are PF1 v12's (`craft.alchemy`). Ids saved on v13
+(`crf.alchemy`) are translated when read (`toSkillId` in `src/util/get-skills.mjs`).

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { checkboxInput } from '../../handlebars-handlers/bonus-inputs/chekbox-input.mjs';
 import { showLabel } from '../../handlebars-handlers/bonus-inputs/show-label.mjs';
@@ -69,9 +70,11 @@ export class CritBonus extends BaseBonus {
          * @returns {number}
          */
         const handleItemActionCritRangeWrapper = (current, action) => {
+            // null: this action can not threaten a critical
+            if (!current) return current;
             const { item } = action;
 
-            if (!!item.system.broken) {
+            if (!!item.system.isBroken) {
                 return 20;
             }
 
@@ -106,12 +109,12 @@ export class CritBonus extends BaseBonus {
          * @param {RollData} rollData
          */
         const updateItemActionRollData = (action, rollData) => {
-            if (!rollData.action?.ability) {
+            if (!(rollData.action?.ability?.critRange > 0)) {
                 return;
             }
 
             const { item } = action;
-            const isBroken = !!item.system.broken;
+            const isBroken = !!item.system.isBroken;
 
             let hasKeen = false;
             let offset = 0;
@@ -142,7 +145,7 @@ export class CritBonus extends BaseBonus {
         registerItemHint((hintcls, actor, item, _data) => {
             if (!actor || !item?.defaultAction) return;
 
-            const isBroken = !!item.system.broken;
+            const isBroken = !!item.system.isBroken;
             const action = item.defaultAction;
 
             let hasKeen = false;
@@ -192,7 +195,7 @@ export class CritBonus extends BaseBonus {
             }
 
             const { item } = action;
-            const isBroken = !!item.system.broken;
+            const isBroken = !!item.system.isBroken;
 
             let hasKeen = false;
             let offset = 0;
@@ -244,9 +247,9 @@ export class CritBonus extends BaseBonus {
         /** @type {Nullable<ItemAction>} */
         let itemAction;
         if (target) {
-            itemAction = target instanceof pf1.documents.item.ItemPF
+            itemAction = target instanceof pf1.documents.ItemPF
                 ? target.defaultAction
-                : target instanceof pf1.components.ItemAction
+                : target instanceof pf1.models.components.Action
                     ? target
                     : undefined;
         }
@@ -257,7 +260,7 @@ export class CritBonus extends BaseBonus {
         if (itemAction && (itemAction.ability?.critMult || 1) > 1) {
             originalCritMult = +(itemAction.ability?.critMult || 1) || 2;
             originalCritRange = itemAction.ability?.critRange || 20;
-            isBroken = source.system.broken;
+            isBroken = source.system.isBroken;
         } else {
             originalCritMult = 2;
             originalCritRange = 20;
@@ -311,7 +314,7 @@ export class CritBonus extends BaseBonus {
      */
     static async configure(item, { keen, mult, offset }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.critKeenKey]: !!keen,

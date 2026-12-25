@@ -22,7 +22,7 @@ import { registerSetting } from './util/settings.mjs';
 import { simplify, simplifyRollFormula } from './util/simplify-roll-formula.mjs';
 import { truthiness } from './util/truthiness.mjs';
 
-Hooks.once('pf1PostReady', () => migrate());
+Hooks.once('pf1.ready', () => migrate());
 
 /**
  * Alter the notes presented at the bottom of an attack card
@@ -67,16 +67,6 @@ async function chatAttackAddAttack(wrapped, { noAttack = false, bonus = null, ex
     await LocalHookHandler.fireHookNoReturnAsync(localHooks.chatAttackAddAttack, this, { noAttack, bonus, extraParts, critical, conditionalParts });
 }
 
-/**
- * @param {*} wrapped
- * @param {*} options
- * @this {d20Roll}
- * @returns The result of the original method.
- */
-async function async_d20RollWrapper(wrapped, options = {}) {
-    Hooks.call(customGlobalHooks.d20Roll, options);
-    return await wrapped(options);
-}
 
 // function preAttackRoll(action, config, rollData, rollOptions, parts, changes) {
 //     changes.push(...[
@@ -127,32 +117,17 @@ async function async_d20RollWrapper(wrapped, options = {}) {
 // }
 // Hooks.on('pf1PreDamageRoll', preDamageRoll);
 
-/**
- * @this {ActorPF}
- * @param {() => any} wrapped
- */
-function actor_prepareEmbeddedDocuments(wrapped) {
-    this.items.forEach((item) => {
-        item.system.flags ||= { boolean: {}, dictionary: {} };
-        item.system.flags.boolean ||= {};
-    });
-
-    wrapped();
-}
 
 /**
  * @this {ItemPF}
  * @param {*} wrapped
- * @param {boolean} final
  */
-function prepareItemData(wrapped, final) {
-    wrapped(final);
-
-    if (!final) return;
+function prepareItemData(wrapped) {
+    wrapped();
 
     const item = this;
     item[MODULE_NAME] = emptyObject();
-    item.actions.forEach((action) => action[MODULE_NAME] = emptyObject());
+    item.actions?.forEach((action) => action[MODULE_NAME] = emptyObject());
 
     const rollData = item.getRollData();
     FormulaCacheHelper.cacheFormulas(item, rollData);
@@ -161,7 +136,7 @@ function prepareItemData(wrapped, final) {
     // Range is read only by PositionalHelper's threat check, so it is computed on first read after each
     // data prep instead of for every action every time. A read during that computation (from within the
     // getRollData hook) gets {}, which PositionalHelper already treats as "first data prep".
-    item.actions.forEach((action) => {
+    item.actions?.forEach((action) => {
         action[MODULE_NAME] ||= {};
         let range = null;
         let computing = false;
@@ -189,7 +164,7 @@ function prepareItemData(wrapped, final) {
     });
 
     ifDebug(() => {
-        if (!foundry.utils.objectsEqual(
+        if (!foundry.utils.equals(
             { bonuses: [], targets: [] },
             { bonuses: item[MODULE_NAME].bonuses, targets: item[MODULE_NAME].targets },
         )) {
@@ -200,46 +175,33 @@ function prepareItemData(wrapped, final) {
 
 /**
  * @this {ActionUse}
- * @param {function({skipDialog: boolean}): Promise<void>} wrapped
- * @param {{skipDialog: boolean}} options
+ * @param {() => Promise<any>} wrapped
  */
-async function actionUseProcess(wrapped, options) {
+async function actionUseProcess(wrapped) {
     LocalHookHandler.fireHookNoReturnSync(localHooks.actionUseProcess, this);
-    return await wrapped(options);
+    return await wrapped();
 }
 
 /**
  * @this {ActionUse}
- * @param {(arg: object) => Promise<void>} wrapped
- * @param {object} formData - The attack dialog's JQuery form data or FormData object
+ * @param {() => void} wrapped
  */
-async function actionUseAlterRollData(wrapped, formData) {
-    await wrapped(formData);
+async function actionUseAlterRollData(wrapped) {
+    await wrapped();
     Hooks.call(customGlobalHooks.actionUseAlterRollData, this);
-}
-
-/**
- * @param {ActionUse} actionUse
- */
-function onCreateActionUse(actionUse) {
-    if (actionUse.shared.rollData.action) {
-        // for modifying actionUse.shared.rollData before attacks are rolled
-    }
 }
 
 /**
  * Used for adding conditionals to individual parts of full attacks
  *
- * @param {(arg: object, options: { index: number}) => any} wrapped
+ * @param {(atk: object) => any} wrapped
  * @param {object} atk - The attack used.
- * @param {object} options
- * @param {number} [options.index=0] - The index of the attack, in order of enabled attacks.
  * @returns {object} The conditional parts used.
  * @this {ActionUse}
  */
-function getConditionalParts(wrapped, atk, { index = 0 }) {
-    var result = wrapped(atk, { index });
-    Hooks.call(customGlobalHooks.getConditionalParts, this, result, atk, index);
+function getConditionalParts(wrapped, atk) {
+    const result = wrapped(atk);
+    Hooks.call(customGlobalHooks.getConditionalParts, this, result, atk, atk.index);
     return result;
 }
 
@@ -272,7 +234,7 @@ async function actionUse_handleConditionals() {
     if (baneProvider) {
         const label = BaneBonus.getLabelForTargetsFromSource(baneProvider) || localizeBonusLabel(BaneBonus.key);
 
-        const bane = new pf1.components.ItemConditional({
+        const bane = new pf1.models.components.Conditional({
             default: true,
             name: localizeBonusLabel('bonus_bane'),
             modifiers: [{
@@ -361,17 +323,23 @@ function itemGetAttackSources(wrapped, actionId) {
 }
 
 /**
- * Add info to chat card
- * @param {*} wrapped
- * @param {object} data
- * @param {Object<string, string>} labels
- * @param {string[]} props
- * @param {RollData} rollData
- * @this {ItemPF}
+ * Add info to the chat card and the sheet's item summary. Spells and other item types all pass through the base
+ * model's method.
+ *
+ * @param {(options: object) => Promise<any>} wrapped
+ * @param {object} [options]
+ * @this {any} The item's data model
  */
-function itemGetTypeChatData(wrapped, data, labels, props, rollData) {
-    wrapped(data, labels, props, rollData);
-    Hooks.call(customGlobalHooks.itemGetTypeChatData, this, props, rollData);
+async function itemGetChatData(wrapped, options = {}) {
+    const context = await wrapped(options);
+    const item = this.parent;
+    const props = context?.properties?.find((/** @type {{ id: string }} */ x) => x.id === 'common')?.value;
+    if (item?.actor && Array.isArray(props)) {
+        const action = options.actionId ? item.actions?.get(options.actionId) : item.defaultAction;
+        const rollData = options.rollData ?? (action ?? item).getRollData();
+        Hooks.call(customGlobalHooks.itemGetTypeChatData, item, props, rollData);
+    }
+    return context;
 }
 
 /**
@@ -397,7 +365,13 @@ async function getDamageTooltipSources(wrapped, fullId, context) {
         Hooks.call(customGlobalHooks.getDamageTooltipSources, item, sources, context);
         if (sources.length) {
             context.sources ||= [];
-            context.sources.push({ sources });
+            context.sources.push({
+                sources: sources.map((change) => ({
+                    name: change.flavor || change.name,
+                    value: change.value,
+                    type: pf1.config.bonusTypes[change.type] || change.type,
+                })),
+            });
         }
     }
 
@@ -465,7 +439,7 @@ function itemAction_getLabels(wrapped, { rollData, isolated = false } = {}) {
         const seed = { dc: 0 };
         LocalHookHandler.fireHookNoReturnSync(localHooks.modifyActionLabelDC, this, seed);
         const totalDC = rollData.dc + (rollData.dcBonus ?? 0) + seed.dc;
-        labels.save = game.i18n.format("PF1.DCThreshold", { threshold: totalDC });
+        labels.save = game.i18n.format("PF1.DC.Threshold", { threshold: totalDC });
     }
 
     return labels;
@@ -490,7 +464,7 @@ function safeTotal(
  */
 function onGetRollData(thing, rollData) {
     // this fires for actor -> item -> action. If I handle more than one then it would double up bonuses. So I handle the root-most option
-    if (thing instanceof pf1.components.ItemAction) {
+    if (thing instanceof pf1.models.components.Action) {
         const action = thing;
 
         rollData.rb ||= {};
@@ -520,7 +494,7 @@ function onGetRollData(thing, rollData) {
 */
 async function itemAction_RollAttack(
     wrapped,
-    { data = null, extraParts = [], extraChanges = [], bonus = null, primary = true } = {}
+    { data = null, extraParts = [], extraChanges = [], bonus = null, primary = true, ...options } = {}
 ) {
     data ||= null;
     extraParts ||= [];
@@ -528,15 +502,15 @@ async function itemAction_RollAttack(
     bonus ||= null;
     if (primary !== false) primary = true;
 
-    const roll = await wrapped({ data, extraParts, bonus, primary, extraChanges });
+    const roll = await wrapped({ ...options, data, extraParts, bonus, primary, extraChanges });
 
     const formula = roll.formula;
-    const options = roll.options;
+    const rollOptions = roll.options;
     const rollData = roll.data;
-    const seed = { formula, options };
+    const seed = { formula, options: rollOptions };
     LocalHookHandler.fireHookNoReturnSync(localHooks.itemActionRollAttack, seed, this, rollData);
 
-    if (formula !== seed.formula || !foundry.utils.objectsEqual(options, seed.options)) {
+    if (formula !== seed.formula || !foundry.utils.equals(rollOptions, seed.options)) {
         const replaced = await new pf1.dice.D20RollPF(seed.formula, rollData, seed.options).evaluate();
         return replaced;
     }
@@ -558,7 +532,7 @@ async function itemActionRollDamage(wrapped, ...args) {
         const seed = { formula, options };
         LocalHookHandler.fireHookNoReturnSync(localHooks.itemActionRollDamage, seed, this, rollData, i);
 
-        if (formula !== seed.formula || !foundry.utils.objectsEqual(roll.options, seed.options)) {
+        if (formula !== seed.formula || !foundry.utils.equals(roll.options, seed.options)) {
             const replaced = await new pf1.dice.DamageRoll(seed.formula, rollData, seed.options)
                 .evaluate({ maximize: !!seed.options.maximize, minimize: !!seed.options.minimize });
             rolls[i] = replaced;
@@ -577,38 +551,18 @@ async function itemActionRollDamage(wrapped, ...args) {
  * @returns {Promise<ChatMessagePF|object|void>} The chat message if one was created, or its data if not. `void` if the roll was cancelled.
  */
 async function actorRollSkill(wrapped, skillId, options) {
-    const extraChanges = LocalHookHandler.fireHookWithReturnSync(localHooks.getActorSkillChanges, [], this, skillId);
-    this.changes ||= new Collection();
-    extraChanges.forEach((c) => this.changes?.set(c.id, c))
-
     const seed = { skillId, options };
     LocalHookHandler.fireHookNoReturnSync(localHooks.actorRollSkill, seed, this);
-    const result = await wrapped(seed.skillId, seed.options);
-
-    // remove those extra changes
-    extraChanges.forEach((c) => this.changes?.delete(c.id));
-
-    return result;
+    return await wrapped(seed.skillId, seed.options);
 }
 
-/**
- * @this {ActorPF}
- * @param {(id: SavingThrow, options: object) => Promise<ChatMessagePF|object|void>} wrapped
- * @param {*} savingThrowId
- * @param {*} options
- */
-async function actorRollSavingThrow(wrapped, savingThrowId, options = {}) {
-    const extraChanges = LocalHookHandler.fireHookWithReturnSync(localHooks.getActorSaveChanges, [], this, savingThrowId);
-    this.changes ||= new Collection();
-    extraChanges.forEach((c) => this.changes?.set(c.id, c))
-
-    const result = await wrapped(savingThrowId, options);
-
-    // remove those extra changes
-    extraChanges.forEach((c) => this.changes?.delete(c.id));
-
-    return result;
-}
+/** PF1 gathers a roll's changes and passes them here before it applies stacking. */
+Hooks.on('pf1.roll.save.changes', (actor, savingThrowId, _options, changes) => {
+    changes.push(...LocalHookHandler.fireHookWithReturnSync(localHooks.getActorSaveChanges, [], actor, savingThrowId));
+});
+Hooks.on('pf1.roll.skill.changes', (actor, skillId, _options, changes) => {
+    changes.push(...LocalHookHandler.fireHookWithReturnSync(localHooks.getActorSkillChanges, [], actor, skillId));
+});
 
 /**
  * @this {ActorPF}
@@ -618,11 +572,26 @@ async function actorRollSavingThrow(wrapped, savingThrowId, options = {}) {
  * @param {RollData} [options.rollData]
  * @return {SkillRollData}
  */
-function actorGetSkillInfo(wrapped, skillId, { rollData } = {}) {
-    rollData ||= this.getRollData();
-    const skillInfo = wrapped(skillId, { rollData });
-    LocalHookHandler.fireHookNoReturnSync(localHooks.actorGetSkillInfo, skillInfo, this, rollData);
-    return skillInfo;
+function actorGetSkillInfo(wrapped, skillId, ...args) {
+    const skill = wrapped(skillId, ...args);
+    if (!skill) return skill;
+
+    // PF1 hands out the skill's live data, so the bonuses edit a copy and only the answer changes.
+    const { ability, acp, cs, fullName, mod, name, rank, rt } = skill;
+    const original = { id: skill.fullIdentifier, ability, acp, cs, fullName, mod, name, rank, rt };
+    const info = { ...original };
+    LocalHookHandler.fireHookNoReturnSync(localHooks.actorGetSkillInfo, info, this, undefined);
+
+    const changed = Object.fromEntries(Object.entries(info).filter(([key, value]) => value !== original[key]));
+    if (foundry.utils.isEmpty(changed)) return skill;
+
+    return new Proxy(skill, {
+        get: (target, key) => {
+            if (Object.hasOwn(changed, key)) return changed[key];
+            const value = Reflect.get(target, key, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
 }
 
 class ItemAttackFlagSettings {
@@ -649,18 +618,19 @@ function itemAttackFromItem(wrapped, item) {
     const data = wrapped(item);
 
     if (ItemAttackFlagSettings.shouldCopyFlags) {
-        const systemFlags = item.system.flags;
-        data.system.flags ||= {};
-        data.system.flags = mergeObject(data.system.flags, systemFlags);
-
-        if (item instanceof pf1.documents.item.ItemWeaponPF && item.system.properties.fin) {
-            data.system.flags.boolean ||= {};
-            data.system.flags.boolean[FinesseOverride.key] = true;
+        const { boolean = [], dictionary = {} } = item.system.toObject().flags ?? {};
+        const flagList = new Set([...(data.system.flags?.boolean ?? []), ...boolean]);
+        if (item.type === 'weapon' && item.system.properties?.has?.('fin')) {
+            flagList.add(FinesseOverride.key);
         }
+        data.system.flags = {
+            boolean: [...flagList],
+            dictionary: { ...data.system.flags?.dictionary, ...dictionary },
+        };
 
         const flags = item.flags?.[MODULE_NAME] || {};
         data.flags ||= {}
-        data.flags[MODULE_NAME] = mergeObject(flags, data.flags[MODULE_NAME]);
+        data.flags[MODULE_NAME] = foundry.utils.mergeObject(flags, data.flags[MODULE_NAME]);
     }
 
     return data;
@@ -715,40 +685,35 @@ function onRenderPF1ExtendedTooltip(actorSheet, identifier, template) {
     }
 }
 
-Hooks.on('pf1CreateActionUse', onCreateActionUse);
-Hooks.on('pf1GetRollData', onGetRollData);
-Hooks.on('renderPF1ExtendedTooltip', onRenderPF1ExtendedTooltip);
+Hooks.on('pf1.rollData', onGetRollData);
+Hooks.on('pf1.app.tooltip.render', onRenderPF1ExtendedTooltip);
 Hooks.once('init', () => {
-    libWrapper.register(MODULE_NAME, 'pf1.documents.actor.ActorBasePF.prototype.prepareEmbeddedDocuments', actor_prepareEmbeddedDocuments, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemPF.prototype._prepareDependentData', prepareItemData, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.documents.ItemPF.prototype._finalizeData', prepareItemData, libWrapper.WRAPPER);
 
     // change.mjs also fires a local hook for re-calculating changes (e.g. Fate's Favored).
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ActionUse.prototype._getConditionalParts', getConditionalParts, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ActionUse.prototype.addFootnotes', addFootnotes, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ActionUse.prototype.alterRollData', actionUseAlterRollData, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ActionUse.prototype.handleConditionals', actionUse_handleConditionals, libWrapper.OVERRIDE);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ActionUse.prototype.process', actionUseProcess, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ChatAttack.prototype.addAttack', chatAttackAddAttack, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.actionUse.ChatAttack.prototype.setEffectNotesHTML', setEffectNotesHTMLWrapper, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.applications.actor.ActorSheetPF.prototype._getTooltipContext', getDamageTooltipSources, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.critRange', itemActionCritRangeWrapper, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.damageSources', itemAction_damageSources, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.enhancementBonus', itemActionEnhancementBonus, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.getLabels', itemAction_getLabels, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.rollAttack', itemAction_RollAttack, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.rollDamage', itemActionRollDamage, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.dice.d20Roll', async_d20RollWrapper, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.actor.ActorPF.prototype.getSkillInfo', actorGetSkillInfo, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.actor.ActorPF.prototype.rollSkill', actorRollSkill, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.actor.ActorPF.prototype.rollSavingThrow', actorRollSavingThrow, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemAttackPF.fromItem', itemAttackFromItem, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemPF.prototype.getAttackSources', itemGetAttackSources, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemPF.prototype.getTypeChatData', itemGetTypeChatData, libWrapper.WRAPPER);
-    libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemSpellPF.prototype.getTypeChatData', itemGetTypeChatData, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ActionUse.prototype._getConditionalParts', getConditionalParts, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ActionUse.prototype.addFootnotes', addFootnotes, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ActionUse.prototype.applyConfig', actionUseAlterRollData, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ActionUse.prototype.handleConditionals', actionUse_handleConditionals, libWrapper.OVERRIDE);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ActionUse.prototype.process', actionUseProcess, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ChatAttack.prototype.addAttack', chatAttackAddAttack, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.components.ChatAttack.prototype.setEffectNotesHTML', setEffectNotesHTMLWrapper, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.applications.actor.abstract.ActorSheetPF.prototype._getTooltipContext', getDamageTooltipSources, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.critRange', itemActionCritRangeWrapper, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.damageSources', itemAction_damageSources, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.enhancementBonus', itemActionEnhancementBonus, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.getLabels', itemAction_getLabels, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.rollAttack', itemAction_RollAttack, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.rollDamage', itemActionRollDamage, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.documents.ActorPF.prototype.getSkillInfo', actorGetSkillInfo, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.documents.ActorPF.prototype.rollSkill', actorRollSkill, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.item.AttackModel.fromItem', itemAttackFromItem, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.documents.ItemPF.prototype.getAttackSources', itemGetAttackSources, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.item.abstract.BaseItemModel.prototype.getChatData', itemGetChatData, libWrapper.WRAPPER);
 
     // for patching resources - both
-    // libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemPF.prototype._updateMaxUses', updateMaxUses, libWrapper.WRAPPER);
-    // pf1.documents.actor.ActorPF.prototype.updateItemResources
+    // libWrapper.register(MODULE_NAME, 'pf1.documents.ItemPF.prototype._updateMaxUses', updateMaxUses, libWrapper.WRAPPER);
+    // pf1.documents.ActorPF.prototype.updateItemResources
 
     RollPF.safeTotal = safeTotal;
     Object.defineProperty(
@@ -790,7 +755,7 @@ const hasAnyBFlag = (
 ) => {
     if (!doc) return false;
 
-    if (doc instanceof pf1.documents.item.ItemPF) {
+    if (doc instanceof pf1.documents.ItemPF) {
         return flags.some((flag) => doc.hasItemBooleanFlag(flag));
     }
 
@@ -798,12 +763,12 @@ const hasAnyBFlag = (
 }
 
 // specifically at end so it's registered last
-Hooks.on('renderItemSheet', (
+Hooks.on('renderItemSheetPF', (
     /** @type {ItemSheetPF} */ { actor, isEditable, item },
-    /** @type {[HTMLElement]} */[html],
+    /** @type {HTMLElement} */ html,
     /** @type {unknown} */ _data
 ) => {
-    if (!(item instanceof pf1.documents.item.ItemPF)) return;
+    if (!(item instanceof pf1.documents.ItemPF)) return;
 
     const hasBonus = hasAnyBFlag(item, ...api.allBonusTypes.map((b) => b.key));
     const hasTarget = hasAnyBFlag(item, ...api.allTargetTypes.map((b) => b.key));

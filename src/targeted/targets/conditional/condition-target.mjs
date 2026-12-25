@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { radioInput } from '../../../handlebars-handlers/bonus-inputs/radio-input.mjs';
 import { traitInput } from '../../../handlebars-handlers/trait-input.mjs';
@@ -120,7 +121,7 @@ export class ConditionTarget extends BaseConditionalTarget {
      */
     static async configure(item, condition, targetOrSelf = 'target') {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: condition || '',

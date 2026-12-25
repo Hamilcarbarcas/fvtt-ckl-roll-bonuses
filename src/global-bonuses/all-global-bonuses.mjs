@@ -46,9 +46,9 @@ function initRollData(action, rollData) {
 }
 LocalHookHandler.registerHandler(localHooks.initItemActionRollData, initRollData);
 
-Hooks.on('renderActorSheet', (
+Hooks.on('renderActorSheetPF', (
     /** @type {ActorSheetPF} */ { actor, isEditable },
-    /** @type {[HTMLElement]} */[html],
+    html,
     /** @type {unknown} */ _data
 ) => {
     const bonuses = api.allGlobalTypes

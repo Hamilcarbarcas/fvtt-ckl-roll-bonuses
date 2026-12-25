@@ -19,7 +19,7 @@ export class BaseTarget extends BaseSource {
      * @returns {ItemPF[]}
      */
     static getSourcesFor(doc) {
-        const item = doc instanceof pf1.documents.item.ItemPF
+        const item = doc instanceof pf1.documents.ItemPF
             ? doc
             : doc.item;
         if (!item?.actor) {

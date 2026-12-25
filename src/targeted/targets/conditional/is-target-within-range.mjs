@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { showLabel } from '../../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { textInput } from '../../../handlebars-handlers/bonus-inputs/text-input.mjs';
@@ -130,7 +131,7 @@ export class WhenTargetInRangeTarget extends BaseConditionalTarget {
      */
     static async configure(item, { min, max }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.#minKey]: (min || '') + '',

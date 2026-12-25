@@ -151,7 +151,7 @@ export class ActionSelect extends HandlebarsApplicationMixin(ApplicationV2) {
     constructor() {
         super(...arguments);
 
-        this.#searchFilter = new SearchFilter({
+        this.#searchFilter = new foundry.applications.ux.SearchFilter({
             inputSelector: 'input[type=search]',
             contentSelector: '.all-entities',
             callback: (
@@ -176,7 +176,7 @@ export class ActionSelect extends HandlebarsApplicationMixin(ApplicationV2) {
                     const actions = typeGroup.querySelectorAll('.entity-selector-row[data-name]');
                     actions.forEach((action) => {
                         const name = action.dataset.name;
-                        const match = name && rgx.test(SearchFilter.cleanQuery(name));
+                        const match = name && rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(name));
                         action.classList.toggle("filtered-out", !match);
                         const forItem = html.querySelectorAll(`[data-item-id="${action.dataset.itemId}"]:not(.only-name)`);
                         const forItemHidden = html.querySelectorAll(`[data-item-id="${action.dataset.itemId}"].filtered-out:not(.only-name)`);

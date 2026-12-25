@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { SpecificBonus } from '../_specific-bonus.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { LanguageSettings } from '../../util/settings.mjs';
@@ -24,7 +25,7 @@ export class PackFlanking extends SpecificBonus {
      */
     static async configure(item, actorUuid) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: actorUuid } },
         });
     }
@@ -41,7 +42,7 @@ export class PackFlanking extends SpecificBonus {
          * @param {ItemPF | ActorPF | TokenPF} _doc
          * @returns {ActorPF | undefined}
          */
-        const toActor = (_doc) => _doc instanceof pf1.documents.actor.ActorPF
+        const toActor = (_doc) => _doc instanceof pf1.documents.ActorPF
             ? _doc
             : _doc.actor;
         const selfActor = toActor(doc);

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 
 import { MODULE_NAME } from '../../consts.mjs';
 import { showScriptBonusEditor } from '../../handlebars-handlers/targeted/bonuses/script-call-bonus-input.mjs';
@@ -32,6 +33,9 @@ export class ScriptCallBonus extends BaseBonus {
         * @returns {Promise.<object>} The shared object between calls which may have been given data.
         */
         async function executeScriptCalls(category, extraParams = {}, shared = {}) {
+            const categoryInfo = pf1.registry.scriptCalls.get(category);
+            if (!categoryInfo) throw new Error(`Invalid script call category attempted execution: "${category}"`);
+
             /** @type {ItemScriptCall[]} */
             const scripts = this.scriptCalls?.filter((o) => o.category === category) ?? [];
             const addedKeys = new Set(scripts.map((s) => `${s.parent?.uuid ?? this.uuid}:${s.id}:${s.category}:${s.type}:${s.value}`));
@@ -58,11 +62,15 @@ export class ScriptCallBonus extends BaseBonus {
             }
             // END MY OVERRIDE
 
+            shared.item ??= this;
+            shared.actor ??= this.actor;
             shared.category = category;
+            scripts.sort((a, b) => b.priority - a.priority);
 
             try {
                 for (const s of scripts) {
                     await s.execute(shared, extraParams);
+                    if (categoryInfo.cancelable && shared.reject) break;
                 }
             } catch (error) {
                 console.error(`Script call execution failed\n`, error, this);
@@ -107,8 +115,8 @@ export class ScriptCallBonus extends BaseBonus {
         }
 
         Hooks.once('init', () => {
-            libWrapper.register(MODULE_NAME, 'pf1.documents.item.ItemPF.prototype.executeScriptCalls', executeScriptCalls, libWrapper.OVERRIDE);
-            libWrapper.register(MODULE_NAME, 'pf1.components.ItemScriptCall.prototype.getDelegate', getDelegate, libWrapper.OVERRIDE);
+            libWrapper.register(MODULE_NAME, 'pf1.documents.ItemPF.prototype._executeScriptCalls', executeScriptCalls, libWrapper.OVERRIDE);
+            libWrapper.register(MODULE_NAME, 'pf1.models.components.ScriptCall.prototype.getDelegate', getDelegate, libWrapper.OVERRIDE);
         });
     }
 
@@ -141,7 +149,7 @@ export class ScriptCallBonus extends BaseBonus {
 
         const scripts = scriptData
             .filter(x => !!x?.value)
-            .map((script) => new pf1.components.ItemScriptCall({
+            .map((script) => new pf1.models.components.ScriptCall({
                 _id: script._id,
                 category: script.category,
                 hidden: true,
@@ -167,7 +175,7 @@ export class ScriptCallBonus extends BaseBonus {
      */
     static async configure(item, scriptCalls) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.key]: scriptCalls || [] },
             },

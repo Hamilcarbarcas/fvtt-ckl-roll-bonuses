@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { traitInput } from '../../../handlebars-handlers/trait-input.mjs';
 import { intersects } from '../../../util/array-intersects.mjs';
@@ -66,7 +67,7 @@ export class WhileEquippedTarget extends BaseConditionalTarget {
         const equippedWeapons = getWeaponTypesFromActor(actor, { onlyEquipped: true });
         const equippedArmor = getActorItemsByTypes(actor, 'equipment')
             .filter(item => item.isActive)
-            .flatMap(item => item.system.baseTypes)
+            .flatMap(item => [...(item.system.baseTypes ?? [])])
             .filter(truthiness);
         return uniqueArray([...equippedWeapons, ...equippedArmor]);
     }
@@ -100,7 +101,7 @@ export class WhileEquippedTarget extends BaseConditionalTarget {
      */
     static async configure(item, weaponTypes) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(weaponTypes),

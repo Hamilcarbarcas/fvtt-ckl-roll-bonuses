@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // https://www.d20pfsrd.com/feats/combat-feats/weapon-specialization-combat/
 // +2 damage on selected weapon type - requires Weapon Focus with selected weapon
 
@@ -29,7 +30,7 @@ export class WeaponSpecialization extends SpecificBonus {
      */
     static async configure(item, weaponType) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: weaponType } },
         });
     }
@@ -110,7 +111,7 @@ registerItemHint((hintcls, actor, item, _data) => {
     const baseTypes = item.system.baseTypes;
     const specializations = WeaponSpecialization.getSpecializedWeapons(actor);
     if (intersects(baseTypes, specializations)) {
-        return hintcls.create(`+2 ${localize('PF1.Damage')}`, [], { hint: WeaponSpecialization.label });
+        return hintcls.create(`+2 ${localize('PF1.Damage.Label')}`, [], { hint: WeaponSpecialization.label });
     }
 });
 
@@ -118,7 +119,7 @@ registerItemHint((hintcls, actor, item, _data) => {
  * @param {ActionUse} actionUse
  */
 function addWeaponSpecialization({ actor, item, shared }) {
-    if (!actor || !item.system.baseTypes?.length) {
+    if (!actor || !item.system.baseTypes?.size) {
         return;
     }
 
@@ -136,14 +137,14 @@ Hooks.on(customGlobalHooks.actionUseAlterRollData, addWeaponSpecialization);
  */
 export function getWeaponSpecializaitonConditional(item) {
     const actor = item.actor;
-    if (!actor || !item.system.baseTypes?.length) {
+    if (!actor || !item.system.baseTypes?.size) {
         return;
     }
 
     const baseTypes = item.system.baseTypes;
     const specializations = WeaponSpecialization.getSpecializedWeapons(actor);
     if (intersects(baseTypes, specializations)) {
-        return new pf1.components.ItemConditional({
+        return new pf1.models.components.Conditional({
             default: true,
             name: WeaponSpecialization.label,
             modifiers: [{
@@ -164,7 +165,7 @@ export function getWeaponSpecializaitonConditional(item) {
  */
 function getDamageTooltipSources(item, sources) {
     const actor = item.actor;
-    if (!actor || !item.system.baseTypes?.length) {
+    if (!actor || !item.system.baseTypes?.size) {
         return sources;
     }
 

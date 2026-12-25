@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { textInputAndKeyValueSelect } from '../../../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs';
 import { handleConditionalBonusesFor } from '../../../target-and-bonus-join.mjs';
@@ -88,49 +89,6 @@ export class InitiativeBonus extends BaseConditionalBonus {
     }
 
     /**
-     * Get unevaluated initiative roll instance.
-     *
-     * @this CombatantPF
-     * @param {string} [formula] Initiative formula override
-     * @param {string | null} [d20=null] D20 override
-     * @param {number | null} [bonus=null] Bonus to initiative
-     * @returns {D20RollPF} Initiative roll instance
-     *
-     * Synchronized with Foundry VTT 12.331
-     */
-    static getInitiativeRoll(formula, d20 = null, bonus = null) {
-        const options = this.actor?.getInitiativeOptions?.() ?? {};
-
-        formula ||= this._getInitiativeFormula(d20);
-        const rollData = this.actor?.getRollData({ refresh: true }) || {}; // force refresh for when conditional updates that don't trigger roll data change
-        if (bonus) {
-            rollData.bonus = bonus;
-            formula += " + @bonus";
-        }
-
-        // my override
-        {
-            if (this.actor) {
-                const extraChanges = InitiativeBonus.getActorInitChanges(this.actor);
-                if (extraChanges.length) {
-                    const validChanges = this.actor.changes?.filter((/** @type {ItemChange} */ c) =>
-                        c.getTargets(this.actor).includes('system.attributes.init.total')
-                    ) ?? [];
-                    const changes = pf1.documents.actor.changes.getHighestChanges([...extraChanges, ...validChanges], { ignoreTarget: true })
-                        .filter(x => x.value);
-
-                    // this works as a string because these values are already numbers, so this allows them to be labeled
-                    const total = changes.map(x => `${x.value}[${x.flavor || x.name}]`).join(' + ');
-                    // @ts-ignore
-                    rollData.attributes.init.total = total;
-                }
-            }
-        }
-
-        return new pf1.dice.D20RollPF(formula, rollData, options);
-    }
-
-    /**
      * @param {{ actor: ActorCharacterPF }} actorSheet
      * @param {'init' | undefined} key
      * @param {{ content: HTMLElement }} html
@@ -170,11 +128,11 @@ export class InitiativeBonus extends BaseConditionalBonus {
     }
 
     static {
-        Hooks.once('init', () => {
-            libWrapper.register(MODULE_NAME, 'pf1.documents.CombatantPF.prototype.getInitiativeRoll', InitiativeBonus.getInitiativeRoll, libWrapper.OVERRIDE)
+        Hooks.on('pf1.roll.initiative.changes', (actor, _options, changes) => {
+            changes.push(...InitiativeBonus.getActorInitChanges(actor));
         });
 
-        Hooks.on('renderPF1ExtendedTooltip', this.onTooltipRender.bind(this));
+        Hooks.on('pf1.app.tooltip.render', this.onTooltipRender.bind(this));
     }
 
     /**
@@ -188,7 +146,7 @@ export class InitiativeBonus extends BaseConditionalBonus {
      */
     static async configure(item, { formula, changeType }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.formulaKey]: formula,

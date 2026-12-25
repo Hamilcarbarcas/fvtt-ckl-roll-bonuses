@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { traitInput } from '../../handlebars-handlers/trait-input.mjs';
 import { intersects } from '../../util/array-intersects.mjs';
@@ -48,7 +49,7 @@ export class SpellSubschoolTarget extends BaseTarget {
      * @returns {ItemPF[]}
      */
     static _getSourcesFor(item, sources) {
-        if (!(item instanceof pf1.documents.item.ItemSpellPF)) {
+        if (!(item?.type === 'spell')) {
             return [];
         }
 
@@ -74,7 +75,7 @@ export class SpellSubschoolTarget extends BaseTarget {
      */
     static async configure(item, subSchools) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: toArray(subSchools),

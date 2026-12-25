@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 // https://www.d20pfsrd.com/feats/combat-feats/martial-focus-combat/
 // +1 damage to chosen weapon group with proficient weapon
 
@@ -30,7 +31,7 @@ export class MartialFocus extends SpecificBonus {
      */
     static async configure(item, weaponGroup) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: weaponGroup } },
         });
     }
@@ -103,7 +104,7 @@ export function getMartialFocusCondtional(item) {
     }
 
     if (isItemFocused(actor, item)) {
-        return new pf1.components.ItemConditional({
+        return new pf1.models.components.Conditional({
             default: true,
             name: Settings.name,
             modifiers: [{
@@ -135,7 +136,7 @@ registerItemHint((hintcls, actor, item, _data) => {
 
     const isFocused = isItemFocused(actor, item);
     if (isFocused) {
-        return hintcls.create(`+1 ${localize('PF1.Damage')}`, [], { hint: localizeBonusLabel(MartialFocus.key) });
+        return hintcls.create(`+1 ${localize('PF1.Damage.Label')}`, [], { hint: localizeBonusLabel(MartialFocus.key) });
     }
 });
 
@@ -165,7 +166,7 @@ Hooks.on(customGlobalHooks.actionUseAlterRollData, addMartialFocus);
 function getDamageTooltipSources(item, sources) {
     const actor = item.actor;
     if (!actor
-        || !(item instanceof pf1.documents.item.ItemWeaponPF || item instanceof pf1.documents.item.ItemAttackPF)
+        || !(item?.type === 'weapon' || item?.type === 'attack')
     ) {
         return sources;
     }
@@ -188,12 +189,12 @@ Hooks.on(customGlobalHooks.getDamageTooltipSources, getDamageTooltipSources);
 //  * @param {RollData} rollData
 //  */
 // function getFocusedItemRollData(action, rollData) {
-//     if (!(action instanceof pf1.components.ItemAction)) {
+//     if (!(action instanceof pf1.models.components.Action)) {
 //         return;
 //     }
 
 //     const item = action.item;
-//     if (!(item instanceof pf1.documents.item.ItemWeaponPF) && !(item instanceof pf1.documents.item.ItemAttackPF)) {
+//     if (!(item?.type === 'weapon') && !(item?.type === 'attack')) {
 //         return;
 //     }
 
@@ -201,7 +202,7 @@ Hooks.on(customGlobalHooks.getDamageTooltipSources, getDamageTooltipSources);
 //         return;
 //     }
 //     const actor = action.actor;
-//     if (!actor || !item.system.baseTypes?.length) return;
+//     if (!actor || !item.system.baseTypes?.size) return;
 
 //     const weaponGroups = [...item.system.weaponGroups.value, ...item.system.weaponGroups.custom].map(x => x.trim()).filter(truthiness);
 //     const focuses = new KeyedDFlagHelper(actor, {}, key).valuesForFlag(key);
@@ -215,4 +216,4 @@ Hooks.on(customGlobalHooks.getDamageTooltipSources, getDamageTooltipSources);
 //         });
 //     }
 // }
-// Hooks.on('pf1GetRollData', getFocusedItemRollData);
+// Hooks.on('pf1.rollData', getFocusedItemRollData);

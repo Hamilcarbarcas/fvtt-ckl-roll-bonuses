@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../../consts.mjs";
 import { showEnabledLabel } from '../../../handlebars-handlers/enabled-label.mjs';
 import { showActorInput } from '../../../handlebars-handlers/targeted/targets/actor-input.mjs';
@@ -121,9 +122,9 @@ export class IsFlankingTarget extends BaseConditionalTarget {
             ? [current]
             : actor.getActiveTokens();
 
-        const action = doc instanceof pf1.documents.item.ItemPF
+        const action = doc instanceof pf1.documents.ItemPF
             ? undefined
-            : doc instanceof pf1.actionUse.ActionUse
+            : doc instanceof pf1.components.ActionUse
                 ? doc.action
                 : doc;
 
@@ -150,7 +151,7 @@ export class IsFlankingTarget extends BaseConditionalTarget {
      */
     static async configure(item, actorUuids) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.#withActorAlliesKey]: toArray(actorUuids) },
             },

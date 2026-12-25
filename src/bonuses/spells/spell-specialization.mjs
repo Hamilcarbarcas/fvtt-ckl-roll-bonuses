@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // +2 CL to chosen spell from school with Spell Focus
 // https://www.d20pfsrd.com/feats/general-feats/spell-specialization/
 
@@ -31,7 +32,7 @@ export class SpellSpecialization extends SpecificBonus {
      */
     static async configure(item, spellName, exclusions = []) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: spellName,
@@ -132,7 +133,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
     /** @type {string[]} */ props,
     /** @type {RollData} */ _rollData,
 ) => {
-    if (!item || !(item instanceof pf1.documents.item.ItemSpellPF)) return;
+    if (!item || !(item?.type === 'spell')) return;
     const { actor } = item;
     if (!actor) return;
 
@@ -143,7 +144,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
 
 // register hint on specialized spell
 registerItemHint((hintcls, actor, item, _data) => {
-    if (!(item instanceof pf1.documents.item.ItemSpellPF)) {
+    if (!(item?.type === 'spell')) {
         return;
     }
 
@@ -167,16 +168,16 @@ registerItemHint((hintcls, _actor, item, _data) => {
     return hint;
 });
 
-Hooks.on('pf1GetRollData', (
+Hooks.on('pf1.rollData', (
     /** @type {ItemAction} */ action,
     /** @type {RollData} */ rollData
 ) => {
-    if (!(action instanceof pf1.components.ItemAction)) {
+    if (!(action instanceof pf1.models.components.Action)) {
         return;
     }
 
     const item = action?.item;
-    if (!(item instanceof pf1.documents.item.ItemSpellPF)
+    if (!(item?.type === 'spell')
         || item?.type !== 'spell'
         || !rollData
     ) {

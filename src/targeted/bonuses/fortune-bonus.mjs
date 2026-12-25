@@ -61,7 +61,7 @@ export class FortuneBonus extends BaseBonus {
             return;
         }
 
-        const dice = actionUse.shared.dice;
+        const dice = actionUse.shared.config.dice;
 
         const options = {
             fortuneCount: 1,
@@ -69,6 +69,6 @@ export class FortuneBonus extends BaseBonus {
         };
         handleFortune(options);
 
-        actionUse.shared.dice = options.dice;
+        actionUse.shared.config.dice = options.dice;
     }
 }

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { showLabel } from '../../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { textInput } from '../../../handlebars-handlers/bonus-inputs/text-input.mjs';
@@ -9,7 +10,7 @@ import { BaseConditionalTarget } from './_base-conditional.target.mjs';
  *
    (doc) => {
        const item = doc.item ?? doc;
-       if (item instanceof pf1.documents.item.ItemSpellPF) {
+       if (item?.type === 'spell') {
            return !!(item.system?.types || '').includes('fear');
        }
    }
@@ -59,7 +60,7 @@ export class FunctionTarget extends BaseConditionalTarget {
      * @returns {ItemPF[]}
      */
     static getSourcesFor(doc) {
-        const item = doc instanceof pf1.documents.item.ItemPF
+        const item = doc instanceof pf1.documents.ItemPF
             ? doc
             : doc.item;
         const actor = item?.actor;
@@ -69,13 +70,13 @@ export class FunctionTarget extends BaseConditionalTarget {
         }
 
         const action =
-            doc instanceof pf1.actionUse.ActionUse
+            doc instanceof pf1.components.ActionUse
                 ? doc.action
-                : doc instanceof pf1.documents.item.ItemPF
+                : doc instanceof pf1.documents.ItemPF
                     ? doc.defaultAction
                     : doc;
 
-        const actionUse = doc instanceof pf1.actionUse.ActionUse ? doc : undefined;
+        const actionUse = doc instanceof pf1.components.ActionUse ? doc : undefined;
 
         const sources = actor.itemFlags?.boolean[this.key]?.sources ?? [];
         const filtered = sources.filter((source) => {
@@ -112,7 +113,7 @@ export class FunctionTarget extends BaseConditionalTarget {
      */
     static async configure(item, func, label) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: func,

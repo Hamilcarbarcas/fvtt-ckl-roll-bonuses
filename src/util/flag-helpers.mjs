@@ -26,7 +26,7 @@ export const getDocFlags = (
     key ||= booleanFlag;
 
     // if doc is an actor
-    if (doc instanceof pf1.documents.actor.ActorPF) {
+    if (doc instanceof pf1.documents.ActorPF) {
         const items = onlyActive
             ? doc.itemFlags?.boolean[booleanFlag]?.sources ?? []
             : doc.items.filter((item) => item.isActive);
@@ -37,7 +37,7 @@ export const getDocFlags = (
     }
 
     // else read the flag off the item
-    if (doc instanceof pf1.documents.item.ItemPF) {
+    if (doc instanceof pf1.documents.ItemPF) {
         return !onlyActive || (doc.isActive && doc.hasItemBooleanFlag(booleanFlag))
             ? [doc.getFlag(MODULE_NAME, key)].filter(truthiness)
             : [];

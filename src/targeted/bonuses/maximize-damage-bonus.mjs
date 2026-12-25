@@ -35,9 +35,9 @@ export class MaximizeDamageBonus extends BaseBonus {
     static getHints(_source, target = undefined) {
         if (!target) return [this.label];
 
-        const action = target instanceof pf1.components.ItemAction
+        const action = target instanceof pf1.models.components.Action
             ? target
-            : target instanceof pf1.actionUse.ActionUse
+            : target instanceof pf1.components.ActionUse
                 ? target.action
                 : target.defaultAction;
 

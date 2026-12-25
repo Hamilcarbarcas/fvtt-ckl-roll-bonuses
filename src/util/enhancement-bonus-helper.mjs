@@ -57,12 +57,12 @@ const getEnhancementBonusForAction = ({ action, ammo, targets }) => {
         targets = targets ? [] : [targets];
     }
 
-    targets = targets.map(x => x instanceof pf1.documents.actor.ActorPF ? x : x.actor).filter(truthiness);
+    targets = targets.map(x => x instanceof pf1.documents.ActorPF ? x : x.actor).filter(truthiness);
 
     const enhData = new EnhBonusResult();
 
     if (action) {
-        if (!(action instanceof pf1.components.ItemAction)) {
+        if (!(action instanceof pf1.models.components.Action)) {
             console.error(`"action" is not an "ItemAction"`, action);
         }
 
@@ -74,7 +74,7 @@ const getEnhancementBonusForAction = ({ action, ammo, targets }) => {
     }
 
     if (ammo) {
-        if (!(ammo instanceof pf1.documents.item.ItemLootPF && ammo.subType === 'ammo')) {
+        if (ammo?.type !== 'ammo') {
             console.error('"ammo" is not ammunition', ammo);
         }
 

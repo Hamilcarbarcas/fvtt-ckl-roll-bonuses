@@ -8,12 +8,7 @@ export const getActorItemsByTypes = (actor, ...types) => {
     if (!actor) return [];
     const { itemTypes } = actor;
 
+    // Packed items are ordinary actor items, so itemTypes already holds them.
     // @ts-expect-error
-    const typedItems = (types.flatMap((t) => itemTypes[t]));
-
-    const containerItems = itemTypes.container.flatMap((c) => [...c.items])
-        // @ts-expect-error
-        .filter((ci) => types.includes(ci.type));
-
-    return [...typedItems, ...containerItems];
+    return types.flatMap((t) => itemTypes[t]);
 }

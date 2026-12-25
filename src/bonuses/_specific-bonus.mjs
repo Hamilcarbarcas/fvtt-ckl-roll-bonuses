@@ -37,13 +37,13 @@ export const initConfiguration = (bonus) => {
  */
 const onRender = (key, showInputsFunc) => {
     Hooks.on(
-        'renderItemSheet',
+        'renderItemSheetPF',
         (
             /** @type {ItemSheetPF} */ { isEditable, item },
-            /** @type {[HTMLElement]} */[html],
+            html,
             /** @type {unknown} */ _data
         ) => {
-            if (!(item instanceof pf1.documents.item.ItemPF)) return;
+            if (!(item instanceof pf1.documents.ItemPF)) return;
             if (item.hasItemBooleanFlag(key)) {
                 showInputsFunc(item, html, isEditable);
             }

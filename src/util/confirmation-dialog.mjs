@@ -32,23 +32,18 @@ export const confirmationDialog = ({
 }, {
     classes,
 } = {}) =>
-    new Dialog({
-        title,
+    foundry.applications.api.DialogV2.wait({
+        window: { title },
         content: `
             <div${buildClasses(classes)} style="text-align:center;margin-block-end:1rem;text-wrap:balance;">
               ${message}
             </div>
         `,
-        buttons: {
-            cancel: {
-                label: localize('Cancel'),
-            },
-            submit: {
-                label: localize('PF1.Confirm'),
-                callback: confirmCallback,
-            },
-        },
-        default: "submit"
-    }).render(true);
+        buttons: [
+            { action: 'cancel', label: localize('Cancel') },
+            { action: 'submit', label: localize('PF1.Confirm'), default: true, callback: () => confirmCallback?.() },
+        ],
+        rejectClose: false,
+    });
 
 api.utils.confirmationDialog = confirmationDialog;

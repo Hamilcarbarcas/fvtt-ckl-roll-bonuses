@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { api } from '../../util/api.mjs';
@@ -32,8 +33,8 @@ export class CasterLevelBonus extends BaseBonus {
          * @param {{messageId?: string, parts?: string[]}} rollOptions
          * @param {string} bookId
          */
-        const onActorRollCL = (actor, rollOptions, bookId) => {
-            if (!rollOptions.messageId || !rollOptions.parts?.length) return;
+        const onActorRollCL = (actor, /** @type {unknown} */ _spellcasting, rollOptions) => {
+            if (!rollOptions.messageId) return;
 
             const action = game.messages.get(rollOptions.messageId)?.actionSource;
             if (!action) return;
@@ -50,7 +51,7 @@ export class CasterLevelBonus extends BaseBonus {
             );
 
         };
-        Hooks.on('pf1PreActorRollCl', onActorRollCL);
+        Hooks.on('pf1.roll.cl.configure', onActorRollCL);
     }
 
     /**
@@ -91,7 +92,7 @@ export class CasterLevelBonus extends BaseBonus {
      */
     static async configure(item, formula) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.key]: `${formula || ''}` },
             },
@@ -128,7 +129,7 @@ export class CasterLevelBonus extends BaseBonus {
      * @param {RollData} rollData
      */
     static updateItemActionRollData(source, action, rollData) {
-        if (!(action instanceof pf1.components.ItemAction)) {
+        if (!(action instanceof pf1.models.components.Action)) {
             return;
         }
 
@@ -136,7 +137,7 @@ export class CasterLevelBonus extends BaseBonus {
         const value = FormulaCacheHelper.getModuleFlagValue(source, this.key);
         if (!actor
             || !value
-            || !(item instanceof pf1.documents.item.ItemSpellPF)
+            || !(item?.type === 'spell')
             || !rollData
         ) {
             return;

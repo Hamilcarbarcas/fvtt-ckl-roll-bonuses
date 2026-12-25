@@ -34,7 +34,7 @@ import { templates } from './templates.mjs';
 export function showBonusPicker({
     item
 }) {
-    const currentBooleanKeys = Object.keys(item.system.flags.boolean);
+    const currentBooleanKeys = [...(item.system.flags?.boolean ?? [])];
 
     const allBonuses = api.allBonusTypes
         .filter((source) => !source.gmOnlyForPicker || game.user.isGM)
@@ -148,7 +148,7 @@ api.showApplication.showBonusPicker = showBonusPicker;
 
 /** @ts-ignore */
 /** @extends {DocumentSheet<BonusPickerData, ItemPF>} */
-export class BonusPickerApp extends DocumentSheet {
+export class BonusPickerApp extends foundry.appv1.api.DocumentSheet {
 
     #searchFilter;
 
@@ -185,7 +185,7 @@ export class BonusPickerApp extends DocumentSheet {
             (s.children || []).forEach(x => this.#allBonuses[x.key] = x);
         });
 
-        this.#searchFilter = new SearchFilter({
+        this.#searchFilter = new foundry.applications.ux.SearchFilter({
             inputSelector: 'input[name="filter"]',
             contentSelector: '.form-body',
             callback: (
@@ -210,8 +210,8 @@ export class BonusPickerApp extends DocumentSheet {
                     const bonus = this.#allBonuses[key];
                     if (!bonus) continue;
 
-                    const nameMatch = () => rgx.test(SearchFilter.cleanQuery(bonus.label));
-                    const tipMatch = () => rgx.test(SearchFilter.cleanQuery(bonus.tooltip));
+                    const nameMatch = () => rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(bonus.label));
+                    const tipMatch = () => rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(bonus.tooltip));
 
                     const match = nameMatch() || tipMatch();
                     elem.classList.toggle("searched", match);
@@ -326,8 +326,8 @@ export class BonusPickerApp extends DocumentSheet {
         const formData = super._getSubmitData(updateData);
         delete formData.filter;
 
-        /** @type {RecursivePartial<ItemPF> | null} */
-        let updateObj = null;
+        const flags = new Set(this.document.toObject().system.flags?.boolean ?? []);
+        let changed = false;
         Object.entries(formData).forEach(([key, value]) => {
 
             const [prop, index, childIndex] =  /** @type {[keyof BonusPickerData, number, number]} */ (key.split('.'));
@@ -337,25 +337,12 @@ export class BonusPickerApp extends DocumentSheet {
                 'children' in this.data[prop][index] && this.data[prop][index].children?.[childIndex] || this.data[prop][index];
 
             if (bonusData.value !== value) {
-                if (!updateObj?.system?.flags?.boolean) {
-                    updateObj = {};
-                    updateObj.system = {};
-                    updateObj.system.flags = {};
-                    updateObj.system.flags.boolean = {};
-                }
-
                 if (this.sources.includes(prop)
                     || (prop === 'specifics' && includes(api.allSpecificBonusTypesKeys, bonusData.key))
                 ) {
-                    // set to true if value is true, delete if value is false
-                    if (value) {
-                        updateObj.system.flags.boolean[bonusData.key] = true;
-                    }
-                    else {
-                        const _key = `-=${bonusData.key}`;
-                        const _value = /** @type {ItemPF['system']['flags']['boolean'][string]} */ (/** @type {unknown} */  (null));
-                        updateObj.system.flags.boolean[_key] = _value;
-                    }
+                    if (value) flags.add(bonusData.key);
+                    else flags.delete(bonusData.key);
+                    changed = true;
                 }
                 else {
                     throw new Error("should never happen");
@@ -363,7 +350,7 @@ export class BonusPickerApp extends DocumentSheet {
             }
         });
 
-        return updateObj || {};
+        return changed ? { system: { flags: { boolean: [...flags] } } } : {};
     }
 }
 api.applications.BonusPickerApp = BonusPickerApp;

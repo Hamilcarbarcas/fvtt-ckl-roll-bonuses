@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { textInput } from '../../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { BaseBonus } from '../../../targeted/bonuses/_base-bonus.mjs';
@@ -175,7 +176,7 @@ export class RangedIncrementPenaltyBonus extends BaseBonus {
         maxIncrementOffsetKey,
     ) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.#incrementPenaltyOffsetKey]: incrementPenaltyOffsetKey + '',

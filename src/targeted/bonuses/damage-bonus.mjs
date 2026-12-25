@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from "../../consts.mjs";
 import { damageInput } from "../../handlebars-handlers/targeted/bonuses/damage.mjs";
 import { handleBonusesFor } from '../../target-and-bonus-join.mjs';
@@ -30,7 +31,17 @@ export class DamageBonus extends BaseBonus {
      * @override
      * @inheritdoc
      */
-    static get label() { return localize('PF1.DamageBonus'); }
+    static get label() { return localize('PF1.Damage.Bonus'); }
+
+    /**
+     * @param {ItemPF} source
+     * @returns {string[]}
+     */
+    static getAddedDamageTypes(source) {
+        return this.#getCachedDamageBonuses(source)
+            .filter(({ formula }) => !!formula?.trim())
+            .flatMap(({ types }) => types ?? []);
+    }
 
     /**
      * @override
@@ -131,7 +142,7 @@ export class DamageBonus extends BaseBonus {
         const damages = this.#getCachedDamageBonuses(source);
         const conditional = this.#createConditionalData(damages, source.name);
         return conditional.modifiers?.length
-            ? new pf1.components.ItemConditional(conditional)
+            ? new pf1.models.components.Conditional(conditional)
             : null;
     }
 
@@ -161,7 +172,7 @@ export class DamageBonus extends BaseBonus {
             return [];
         }
 
-        const sources = (conditional._source.modifiers ?? [])
+        const sources = [...conditional.modifiers]
             .filter((mod) => mod.target === 'damage')
             .map((mod) => conditionalModToItemChangeForDamageTooltip(conditional, mod, { isDamage: true }))
             .filter(truthiness);
@@ -180,7 +191,7 @@ export class DamageBonus extends BaseBonus {
      */
     static async configure(item, { changes, damages }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: damages || [],
@@ -310,7 +321,11 @@ export class DamageBonus extends BaseBonus {
          * @param {PreDamageRollPart[]} _parts
          * @param {ItemChange[]} [changes]
          */
-        const preDamageRoll = (action, _rollData, _parts, changes) => {
+        const preDamageRoll = (
+            /** @type {ItemAction} */ action,
+            /** @type {object} */ _options,
+            /** @type {{ changes: ItemChange[] }} */ { changes },
+        ) => {
             /** @type {ItemPF[]} */
             if (isHealing(action.item, action)) {
                 handleBonusesFor(
@@ -320,7 +335,7 @@ export class DamageBonus extends BaseBonus {
                 );
             }
         }
-        Hooks.on('pf1PreDamageRoll', preDamageRoll);
+        Hooks.on('pf1.action.damage.configure', preDamageRoll);
 
     }
 }

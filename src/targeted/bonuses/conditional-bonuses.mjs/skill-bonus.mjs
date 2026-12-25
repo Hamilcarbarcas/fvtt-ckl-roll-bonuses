@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../../consts.mjs';
 import { showLabel } from '../../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { textInputAndKeyValueSelect } from '../../../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs';
@@ -158,7 +159,7 @@ export class SkillBonus extends BaseConditionalBonus {
 
     static {
         LocalHookHandler.registerHandler(localHooks.getActorSkillChanges, this.getActorSkillChanges.bind(this));
-        Hooks.on('renderPF1ExtendedTooltip', this.onTooltipRender.bind(this));
+        Hooks.on('pf1.app.tooltip.render', this.onTooltipRender.bind(this));
 
         onSkillSheetRender({
             key: this.key,
@@ -192,7 +193,7 @@ export class SkillBonus extends BaseConditionalBonus {
      */
     static async configure(item, { formula, changeType, skillIds }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.chosenKey]: toArray(skillIds),

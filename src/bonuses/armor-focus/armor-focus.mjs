@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 // armor focus - https://www.d20pfsrd.com/feats/combat-feats/armor-focus-combat/
 // - AC for chosen armor type is increased by one.
 
@@ -27,7 +28,7 @@ export class ArmorFocus extends SpecificBonus {
      */
     static async configure(item, armorType) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: armorType } },
         });
     }
@@ -107,7 +108,7 @@ registerItemHint((hintcls, _actor, item, _data) => {
  * @param {RollData<SystemItemDataEquipmentPF>} rollData
  */
 function handleArmorFocusRollData(doc, rollData) {
-    if (!(doc instanceof pf1.documents.item.ItemEquipmentPF)) return;
+    if (!(doc?.type === 'equipment')) return;
 
     const actor = doc.actor;
     if (!actor) return;
@@ -117,7 +118,7 @@ function handleArmorFocusRollData(doc, rollData) {
 
     const armor = actor.items.find(
         /** @returns {item is ItemEquipmentPF} */
-        (item) => item instanceof pf1.documents.item.ItemEquipmentPF && item.isActive && item.system.slot === 'armor');
+        (item) => item?.type === 'equipment' && item.isActive && item.system.slot === 'armor');
     if (!armor) return;
     const baseTypes = armor.system.baseTypes;
     if (!baseTypes?.length) return;
@@ -127,7 +128,7 @@ function handleArmorFocusRollData(doc, rollData) {
         rollData.item.armor.value += 1;
     }
 }
-Hooks.on('pf1GetRollData', handleArmorFocusRollData);
+Hooks.on('pf1.rollData', handleArmorFocusRollData);
 
 /**
  * @param {ActorPF} actor
@@ -139,7 +140,7 @@ function handleArmorFocusChange(actor, tempChanges) {
 
     const armor = actor.items.find(
         /** @returns {item is ItemEquipmentPF} */
-        (item) => item instanceof pf1.documents.item.ItemEquipmentPF && item.isActive && item.system.slot === 'armor'
+        (item) => item?.type === 'equipment' && item.isActive && item.system.slot === 'armor'
     );
     if (!armor) return;
     const baseTypes = armor.system.baseTypes;
@@ -149,7 +150,7 @@ function handleArmorFocusChange(actor, tempChanges) {
     if (!isFocused) return;
 
     tempChanges.push(
-        new pf1.components.ItemChange({
+        new pf1.models.components.Change({
             flavor: localizeBonusLabel(ArmorFocus.key),
             formula: 1,
             type: "untypedPerm",

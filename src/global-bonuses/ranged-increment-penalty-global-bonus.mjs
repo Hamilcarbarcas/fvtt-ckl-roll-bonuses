@@ -75,15 +75,15 @@ export class RangedIncrementPenaltyGlobalBonus extends BaseGlobalBonus {
      * @param {[HTMLElement]} html
      * @param {AttackDialogData} data
      */
-    static addSkipRangeToDialog(dialog, [html], data) {
-        if (!(dialog instanceof pf1.applications.AttackDialog)) {
+    static addSkipRangeToDialog(dialog, html, data) {
+        if (!(dialog instanceof pf1.applications.ActionDialog)) {
             return;
         }
         if (RangedIncrementPenaltyGlobalBonus.isDisabled() || RangedIncrementPenaltyGlobalBonus.isDisabledForActor(data.item?.actor)) {
             return;
         }
 
-        const { rangePenalty } = dialog.rollData.rb;
+        const { rangePenalty } = dialog.rollData.rb ?? {};
         if (!rangePenalty) {
             return;
         }
@@ -104,6 +104,10 @@ export class RangedIncrementPenaltyGlobalBonus extends BaseGlobalBonus {
             return;
         }
         if (getFormData(actionUse, RangedIncrementPenaltyGlobalBonus.dialogDisableKey)) {
+            return;
+        }
+        // The dialog's own range penalty was picked by hand and wins.
+        if (shared.config.rangePenalty) {
             return;
         }
         if (!actor || !shared?.rollData?.rb) {
@@ -167,7 +171,7 @@ export class RangedIncrementPenaltyGlobalBonus extends BaseGlobalBonus {
     }
 
     static {
-        Hooks.on('renderApplication', RangedIncrementPenaltyGlobalBonus.addSkipRangeToDialog);
+        Hooks.on('renderActionDialog', RangedIncrementPenaltyGlobalBonus.addSkipRangeToDialog);
         Hooks.on(customGlobalHooks.actionUseAlterRollData, RangedIncrementPenaltyGlobalBonus.addRangedPenalty);
         LocalHookHandler.registerHandler(localHooks.actionUseFootnotes, RangedIncrementPenaltyGlobalBonus.addSkipFootnote)
     }

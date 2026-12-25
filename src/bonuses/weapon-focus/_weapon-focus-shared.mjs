@@ -34,7 +34,7 @@ registerItemHint((hintcls, actor, item, _data) => {
     if (!actor) return;
 
     const baseTypes = item.system.baseTypes;
-    if (!baseTypes?.length) return;
+    if (!baseTypes?.size) return;
 
     const isFocused = intersects(baseTypes, WeaponFocus.getFocusedWeapons(actor));
     const isGreater = intersects(baseTypes, WeaponFocusGreater.getFocusedWeapons(actor));
@@ -71,7 +71,7 @@ function getAttackSources(item, sources) {
     if (!actor) return sources;
 
     const baseTypes = item.system.baseTypes;
-    if (!baseTypes?.length) return sources;
+    if (!baseTypes?.size) return sources;
 
     let value = 0;
     let name = WeaponFocus.label;
@@ -101,7 +101,7 @@ Hooks.on(customGlobalHooks.itemGetAttackSources, getAttackSources);
  * @param {ActionUse} actionUse
  */
 function addWeaponFocusBonus({ actor, item, shared }) {
-    if (!actor || !item.system.baseTypes?.length) return;
+    if (!actor || !item.system.baseTypes?.size) return;
 
     const baseTypes = item.system.baseTypes;
     let value = 0;

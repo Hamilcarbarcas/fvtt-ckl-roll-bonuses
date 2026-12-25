@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { SpecificBonus } from '../../bonuses/_specific-bonus.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { checkboxInput } from '../../handlebars-handlers/bonus-inputs/chekbox-input.mjs';
@@ -65,7 +66,7 @@ export class AttackBonus extends BaseBonus {
         };
 
         Hooks.once('init', () => {
-            libWrapper.register(MODULE_NAME, 'pf1.components.ItemAction.prototype.attackSources', itemAction_attackSources, libWrapper.WRAPPER);
+            libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.attackSources', itemAction_attackSources, libWrapper.WRAPPER);
         });
     }
 
@@ -98,7 +99,7 @@ export class AttackBonus extends BaseBonus {
             ? `${signed(value)}`
             : `${formula}`;
         return critOnly
-            ? [`${hint} (${localize('PF1.CriticalConfirmBonus')})`]
+            ? [`${hint} (${localize('PF1.Critical.ConfirmBonus')})`]
             : [`${hint}[${typeLabel}]`];
     }
 
@@ -155,7 +156,7 @@ export class AttackBonus extends BaseBonus {
      */
     static async configure(item, formula, { critOnly, bonusType }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: (formula || '') + '',

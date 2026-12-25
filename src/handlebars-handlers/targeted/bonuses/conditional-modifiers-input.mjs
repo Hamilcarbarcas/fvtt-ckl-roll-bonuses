@@ -12,9 +12,9 @@ function getConditionalTargets() {
         critMult: { id: 'critMult', sort: 2_000, label: pf1.config.conditionalTargets.critMult._label, disabled: false, simple: true },
         damage: { id: 'damage', sort: 3_000, label: pf1.config.conditionalTargets.damage._label, disabled: false },
         size: { id: 'size', sort: 4_000, label: pf1.config.conditionalTargets.size._label, disabled: false, simple: true },
-        dc: { id: 'dc', sort: 5_000, label: game.i18n.localize('PF1.DC'), disabled: false, simple: true },
-        cl: { id: 'cl', label: game.i18n.localize('PF1.CasterLevel'), simple: true, sort: 5_001 },
-        charges: { id: 'charges', sort: 8_000, label: game.i18n.localize('PF1.ChargeCost'), disabled: false, simple: true },
+        dc: { id: 'dc', sort: 5_000, label: game.i18n.localize('PF1.DC.Abbr'), disabled: false, simple: true },
+        cl: { id: 'cl', label: game.i18n.localize('PF1.CasterLevel.Label'), simple: true, sort: 5_001 },
+        charges: { id: 'charges', sort: 8_000, label: game.i18n.localize('PF1.Charge.Cost'), disabled: false, simple: true },
     };
 
     for (const [_, target] of Object.entries(results)) {
@@ -46,7 +46,7 @@ function getConditionalSubTargets(entry) {
     // Add subtargets depending on attacks
     if (["attack", "damage"].includes(targetId)) {
         // Add specific attacks
-        entry.choices["attack_0"] = `${game.i18n.localize("PF1.Attack")} 1`;
+        entry.choices["attack_0"] = `${game.i18n.localize("PF1.Attack.one")} 1`;
 
         // const exAtk = this.extraAttacks;
         // if (exAtk?.manual?.length) {
@@ -91,7 +91,7 @@ function getConditionalCritical(target) {
     let result = {};
     // Attack bonuses can only apply as critical confirm bonus
     if (target === "attack") {
-        result = { ...result, normal: "PF1.Normal", crit: "PF1.CriticalConfirmBonus" };
+        result = { ...result, normal: "PF1.Normal", crit: "PF1.Critical.ConfirmBonus" };
     }
     // Damage bonuses can be multiplied or not
     if (target === "damage") {
@@ -113,6 +113,17 @@ function getConditionalCritical(target) {
 function createId(item, key) {
     return `${item.id}-${key}`;
 }
+
+/**
+ * PF1 stores a conditional's modifiers by id. This editor and the item flags keep them as a list.
+ *
+ * @param {ItemConditional} conditional
+ */
+const toEditable = (conditional) => {
+    const _source = conditional.toObject();
+    _source.modifiers = Object.values(_source.modifiers ?? {});
+    return { id: conditional.id, _source };
+};
 
 /**
  * Roll Bonus wrapper around system's Conditionals input
@@ -140,8 +151,7 @@ export function modifiersInput({
     label ||= localizeBonusLabel(key);
     tooltip ||= localizeBonusTooltip(key);
 
-    /** @type {ItemConditional[]} */
-    let conditionals = loadConditionals(item, key);
+    let conditionals = loadConditionals(item, key).map(toEditable);
     // Prepare stuff for actions with conditionals
 
     const createConditionalTemplateData = () => {
@@ -160,7 +170,7 @@ export function modifiersInput({
                 modifier.conditionalCritical = getConditionalCritical(modifier.target);
 
                 // Damage type supporting data
-                modifier.damage = new pf1.models.action.DamagePartModel({ types: [...modifier.damageType] });
+                modifier.damage = new pf1.models.action.DamagePartModel({ types: [...(modifier.damageType ?? [])] });
             }
         }
         return conditionalData;
@@ -210,11 +220,11 @@ export function modifiersInput({
 
         /** @type {ItemConditionalSourceData} */ // @ts-ignore
         const { data, type } = JSON.parse(event.dataTransfer.getData("text/plain"));
-        if (type !== 'pf1Conditional') return;
+        if (type !== pf1.const.dragTypes.conditional) return;
 
         if (data.modifiers) {
             data._id = foundry.utils.randomID();
-            conditionals.push(new pf1.components.ItemConditional(data));
+            conditionals.push(toEditable(new pf1.models.components.Conditional(data)));
             await updateItem();
         }
     });
@@ -228,8 +238,8 @@ export function modifiersInput({
                 if (conditional) {
                     // @ts-ignore
                     event.dataTransfer.setData("text/plain", JSON.stringify({
-                        data: conditional.toObject(),
-                        type: 'pf1Conditional',
+                        data: foundry.utils.deepClone(conditional._source),
+                        type: pf1.const.dragTypes.conditional,
                     }));
                     return;
                 }
@@ -272,7 +282,7 @@ export function modifiersInput({
 
             // Add new conditional
             if (a.classList.contains("add-conditional")) {
-                conditionals.push(new pf1.components.ItemConditional());
+                conditionals.push(toEditable(new pf1.models.components.Conditional()));
                 await updateItem();
             }
 
@@ -293,8 +303,8 @@ export function modifiersInput({
                 if (!(li instanceof Element)) return;
                 const conditional = conditionals.find((c) => c.id === li?.dataset.conditional);
 
-                const modifier = new pf1.components.ItemConditionalModifier();
-                conditional?._source.modifiers.push(modifier._source);
+                const modifier = new pf1.models.components.ConditionalModifier();
+                conditional?._source.modifiers.push(modifier.toObject());
                 await updateItem();
             }
 
@@ -317,6 +327,9 @@ export function modifiersInput({
         charges: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
         cl: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
         critMult: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
+        effect: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
+        enhancement: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
+        misc: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
         damage: { subTarget: 'allDamage', critical: 'normal', damageType: [], type: 'untyped', },
         dc: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },
         size: { subTarget: undefined, critical: undefined, damageType: [], type: undefined, },

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { keyValueSelect } from "../../handlebars-handlers/bonus-inputs/key-value-select.mjs";
 import { intersects } from '../../util/array-intersects.mjs';
@@ -30,7 +31,7 @@ class BaseSpellFocus extends SpecificBonus {
      */
     static async configure(item, school) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: school, } },
         });
     }
@@ -174,7 +175,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
     /** @type {string[]} */ props,
     /** @type {RollData} */ rollData,
 ) => {
-    if (!item || !(item instanceof pf1.documents.item.ItemSpellPF)) return;
+    if (!item || !(item?.type === 'spell')) return;
     const { actor } = item;
     if (!actor) return;
 
@@ -198,7 +199,7 @@ Hooks.on(customGlobalHooks.itemGetTypeChatData, (
 
 // register hint on focused spell
 registerItemHint((hintcls, actor, item, _data) => {
-    if (!(item instanceof pf1.documents.item.ItemSpellPF) || !actor) {
+    if (!(item?.type === 'spell') || !actor) {
         return;
     }
 
@@ -249,12 +250,12 @@ registerItemHint((hintcls, _actor, item, _data) => {
  * @returns {number}
  */
 function getDcBonus(action) {
-    if (!(action instanceof pf1.components.ItemAction)) {
+    if (!(action instanceof pf1.models.components.Action)) {
         return 0;
     }
 
     const { actor, item } = action;
-    if (!actor || !(item instanceof pf1.documents.item.ItemSpellPF)) {
+    if (!actor || !(item?.type === 'spell')) {
         return 0;
     }
 
@@ -278,7 +279,7 @@ function getDcBonus(action) {
     return bonus;
 }
 
-Hooks.on('pf1GetRollData', (
+Hooks.on('pf1.rollData', (
         /** @type {ItemAction} */ action,
         /** @type {RollData} */ rollData
 ) => {

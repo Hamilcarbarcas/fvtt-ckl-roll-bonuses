@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { BaseTargetOverride } from './_base-target-override.mjs';
@@ -34,9 +35,9 @@ export class WeaponBaseTypeOverride extends BaseTargetOverride {
      * @returns { boolean }
      */
     static isInvalidItemType(item) {
-        return item instanceof pf1.documents.item.ItemAttackPF
-            || item instanceof pf1.documents.item.ItemEquipmentPF
-            || item instanceof pf1.documents.item.ItemWeaponPF;
+        return item?.type === 'attack'
+            || item?.type === 'equipment'
+            || item?.type === 'weapon';
     }
 
     /**
@@ -47,8 +48,7 @@ export class WeaponBaseTypeOverride extends BaseTargetOverride {
     static prepareSourceData(item, _rollData) {
         const baseType = item.getFlag(MODULE_NAME, this.key)?.trim();
         if (baseType) {
-            item.system.baseTypes ||= [];
-            item.system.baseTypes.push(baseType);
+            item.system.baseTypes = new Set([...(item.system.baseTypes ?? []), baseType]);
         }
     }
 
@@ -61,7 +61,7 @@ export class WeaponBaseTypeOverride extends BaseTargetOverride {
      */
     static async configure(item, weaponType) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: { [this.key]: weaponType || '' },
             },

@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../consts.mjs';
 import { traitInput } from '../handlebars-handlers/trait-input.mjs';
 import { getFlaggedSkillIdsFromActor, getSkillChoices } from '../util/get-skills.mjs';
@@ -23,7 +24,7 @@ export class RollSkillUntrained extends SpecificBonus {
      */
     static async configure(item, skillIds) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: { [MODULE_NAME]: { [this.key]: skillIds } },
         });
     }

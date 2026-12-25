@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { showLabel } from '../../handlebars-handlers/bonus-inputs/show-label.mjs';
 import { traitInput } from '../../handlebars-handlers/trait-input.mjs';
@@ -118,7 +119,7 @@ export class BaneBonus extends BaseBonus {
      */
     static async configure(item, { creatureTypes, creatureSubtypes }) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.creatureTypeKey]: toArray(creatureTypes),
@@ -150,7 +151,7 @@ export class BaneBonus extends BaseBonus {
             item,
             journal: this.journal,
             key: this.creatureTypeKey,
-            label: localize('PF1.CreatureType'),
+            label: localize('PF1.CreatureType.one'),
             parent: html,
             tooltip: localizeBonusTooltip(this.key),
         }, {
@@ -163,7 +164,7 @@ export class BaneBonus extends BaseBonus {
             item,
             journal: this.journal,
             key: this.creatureSubtypeKey,
-            label: localize('PF1.CreatureSubTypes.Single'),
+            label: localize('PF1.CreatureSubtype.one'),
             parent: html,
             tooltip: localizeBonusTooltip(this.key),
         }, {

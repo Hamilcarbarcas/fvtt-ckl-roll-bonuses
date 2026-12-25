@@ -1,3 +1,4 @@
+import { withBooleanFlags } from '../../util/boolean-flags.mjs';
 import { MODULE_NAME } from '../../consts.mjs';
 import { textInputAndKeyValueSelect } from "../../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs";
 import { intersection } from "../../util/array-intersects.mjs";
@@ -31,7 +32,7 @@ class BaseElemental extends SpecificBonus {
      */
     static async configure(item, formula, element) {
         await item.update({
-            system: { flags: { boolean: { [this.key]: true } } },
+            system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
                     [this.key]: element,
@@ -121,7 +122,7 @@ export function createElementalClOrDc(bonus) {
         item,
         action = null,
     ) {
-        if (!(item instanceof pf1.documents.item.ItemSpellPF)) {
+        if (!(item?.type === 'spell')) {
             return;
         }
 
@@ -162,7 +163,7 @@ export function createElementalClOrDc(bonus) {
     ) => {
         const actionId = rollData.action?._id;
         if (!actionId
-            || !(item instanceof pf1.documents.item.ItemSpellPF)
+            || !(item?.type === 'spell')
         ) {
             return;
         }
@@ -181,7 +182,7 @@ export function createElementalClOrDc(bonus) {
 
     // register hint on affected spell
     registerItemHint((hintcls, _actor, item, _data) => {
-        if (!(item instanceof pf1.documents.item.ItemSpellPF)) {
+        if (!(item?.type === 'spell')) {
             return;
         }
 
@@ -219,16 +220,16 @@ export function createElementalClOrDc(bonus) {
         return hint;
     });
 
-    Hooks.on('pf1GetRollData', (
+    Hooks.on('pf1.rollData', (
     /** @type {ItemAction} */ action,
     /** @type {RollData} */ rollData
     ) => {
-        if (!(action instanceof pf1.components.ItemAction)) {
+        if (!(action instanceof pf1.models.components.Action)) {
             return;
         }
 
         const item = action?.item;
-        if (!(item instanceof pf1.documents.item.ItemSpellPF) || item?.type !== 'spell' || !rollData) {
+        if (!(item?.type === 'spell') || item?.type !== 'spell' || !rollData) {
             return;
         }
 
@@ -244,8 +245,8 @@ export function createElementalClOrDc(bonus) {
          * @param {{messageId?: string, parts?: string[]}} rollOptions
          * @param {string} bookId
          */
-        const onActorRollCL = (actor, rollOptions, bookId) => {
-            if (!rollOptions.messageId || !rollOptions.parts?.length) return;
+        const onActorRollCL = (actor, /** @type {unknown} */ _spellcasting, rollOptions) => {
+            if (!rollOptions.messageId) return;
 
             const action = game.messages.get(rollOptions.messageId)?.actionSource;
             if (!action) return;
@@ -257,6 +258,6 @@ export function createElementalClOrDc(bonus) {
                 rollOptions.parts?.push(`${found.offset}[${label}]`);
             }
         };
-        Hooks.on('pf1PreActorRollCl', onActorRollCL);
+        Hooks.on('pf1.roll.cl.configure', onActorRollCL);
     }
 }

@@ -5,9 +5,10 @@ import { addNodeToRollBonus } from "../handlebars-handlers/add-bonus-to-item-she
 import { showEnabledLabel } from '../handlebars-handlers/enabled-label.mjs';
 import { createTemplate, templates } from "../handlebars-handlers/templates.mjs";
 import { api } from '../util/api.mjs';
+import { withBooleanFlags } from '../util/boolean-flags.mjs';
 import { getCachedBonuses } from '../util/get-cached-bonuses.mjs';
 import { getSkillName } from '../util/get-skill-name.mjs';
-import { getSkillChoices } from '../util/get-skills.mjs';
+import { getSkillChoices, toSkillId } from '../util/get-skills.mjs';
 import { LocalHookHandler, localHooks } from '../util/hooks.mjs';
 import { isNotEmptyObject } from '../util/is-empty-object.mjs';
 import { registerItemHint } from "../util/item-hints.mjs";
@@ -19,14 +20,14 @@ import { SpecificBonus } from './_specific-bonus.mjs';
 {
     /** @type {Array<SkillId>} */
     const expandedChoices = [
-        'blf',
-        'dip',
-        'dis',
-        'esc',
-        'han',
-        'int',
-        'sen',
-        'umd',
+        'bluff',
+        'diplomacy',
+        'disguise',
+        'escapeArtist',
+        'handleAnimal',
+        'intimidate',
+        'senseMotive',
+        'useMagicDevice',
     ];
     api.config.versatilePerformance.expandedChoices = expandedChoices;
 }
@@ -47,12 +48,10 @@ export class VersatilePerformance extends SpecificBonus {
      * @returns {Promise<void>}
      */
     static async configure(item, versatiles) {
-        const boolean = { [this.key]: true }
-        if (versatiles.some((x) => !!x.expanded)) {
-            boolean[VersatilePerformanceExpanded.key] = true;
-        }
+        const keys = [this.key];
+        if (versatiles.some((x) => !!x.expanded)) keys.push(VersatilePerformanceExpanded.key);
         await item.update({
-            system: { flags: { boolean } },
+            system: { flags: { boolean: withBooleanFlags(item, ...keys) } },
             flags: { [MODULE_NAME]: { [this.key]: versatiles } },
         });
     }
@@ -205,11 +204,11 @@ class VPData {
      * @param {boolean} [options.hasExpanded]
      */
     constructor({ base, choice1, choice2, expanded }, { hasExpanded = false } = {}) {
-        this.base = base;
-        this.choice1 = choice1;
-        this.choice2 = choice2;
+        this.base = toSkillId(base);
+        this.choice1 = toSkillId(choice1);
+        this.choice2 = toSkillId(choice2);
         /** @type {SkillId | ''} */
-        this.expanded = hasExpanded ? expanded : '';
+        this.expanded = hasExpanded ? toSkillId(expanded) : '';
     }
 
     /**
@@ -254,8 +253,6 @@ const disabledKey = (
 ) => `vp_disable_${baseId}_${skillId}`;
 
 registerItemHint((hintcls, actor, item, _data) => {
-    if (!(item instanceof pf1.documents.item.ItemFeatPF)) return;
-
     const vps = getVPsFromItem(item);
     if (!vps.length) return;
 
@@ -284,28 +281,28 @@ function createVPIcon(actor, baseId, skillId) {
     const disabled = actor.getFlag(MODULE_NAME, disabledKey(baseId, skillId));
 
     /** @type {HTMLElement} */
-    let icon;
+    const icon = document.createElement('a');
 
     if (!disabled) {
-        icon = document.createElement('a');
         icon.classList.add('fas', 'fa-music', 'ckl-skill-icon');
     }
     else {
-        icon = document.createElement('a');
         icon.classList.add('ckl-skill-icon-container');
 
-        const music = document.createElement('icon');
-        music.classList.add('fas', 'fa-music', 'ckl-skill-icon');
-        icon.appendChild(music);
-        const slash = document.createElement('icon');
-        slash.classList.add('fas', 'fa-slash', 'ckl-skill-icon', 'ckl-skill-icon-slash1');
-        icon.appendChild(slash);
-        const slash2 = document.createElement('icon');
-        slash2.classList.add('fas', 'fa-slash', 'ckl-skill-icon', 'ckl-skill-icon-slash2');
-        icon.appendChild(slash2);
+        const classes = [
+            ['fas', 'fa-music', 'ckl-skill-icon'],
+            ['fas', 'fa-slash', 'ckl-skill-icon', 'ckl-skill-icon-slash1'],
+            ['fas', 'fa-slash', 'ckl-skill-icon', 'ckl-skill-icon-slash2'],
+        ];
+
+        for (const classNames of classes) {
+            const elem = document.createElement('icon');
+            elem.classList.add(...classNames);
+            icon.appendChild(elem);
+        }
     }
 
-    const tip = localize('versatile-performance.skill-tip', { base: baseSkill.name, enabled: localize(disabled ? 'PF1.Disabled' : 'PF1.Enabled') });
+    const tip = localize('versatile-performance.skill-tip', { base: baseSkill?.fullName ?? baseId, enabled: localize(disabled ? 'PF1.Disabled' : 'PF1.Enabled') });
     icon.setAttribute('data-tooltip', tip);
     icon.setAttribute('data-tooltip-direction', 'UP');
 
@@ -317,26 +314,17 @@ function createVPIcon(actor, baseId, skillId) {
 }
 
 Hooks.on('renderActorSheetPF', (
-    /** @type {{ _skillsLocked: boolean; }} */ app,
-    /** @type {{ find: (arg0: string) => { (): any; new (): any; each: { (arg0: { (_: any, element: HTMLElement): void; }): void; new (): any; }; }; }} */ html,
-    /** @type {{ actor: ActorPF; }} */ { actor }
+    /** @type {{ actor: ActorPF }} */ { actor },
+    /** @type {HTMLElement} */ html,
 ) => {
     const data = getVPDataFromActor(actor);
     if (!data.length) return;
 
-    html.find('.tab.skills .skills-list li.skill, .tab.skills .skills-list li.sub-skill').each((_, li) => {
-        /** @returns {SkillId} */
-        const getSkillId = () => {
-
-            const skillId = /** @type {SkillId} */ ( /** @type {any} */ li.getAttribute('data-skill'));
-            const subId = li.getAttribute('data-sub-skill');
-            return subId
-                ? /** @type {SkillId} */ ( /** @type {any} */ `${skillId}.${subId}`)
-                : skillId;
-        }
-
-        const skillId = getSkillId();
-        if (!skillId) return;
+    html.querySelectorAll('.tab.skills [data-skill]:has(.skill-name)').forEach((li) => {
+        const skillId = /** @type {SkillId} */ (li.dataset.skill);
+        // The sheet redraws in parts: skip rows already marked.
+        if (!skillId || li.classList.contains('ckl-versatile-performance')) return;
+        li.classList.add('ckl-versatile-performance');
 
         data.forEach((d) => {
             if (!d.includesOverride(skillId)) return;
@@ -363,6 +351,7 @@ function getSkillInfo(skillInfo, actor, rollData) {
         }
 
         const baseSkill = actor.getSkillInfo(d.base);
+        if (!baseSkill) return;
 
         skillInfo.ability = baseSkill.ability;
         skillInfo.acp = baseSkill.acp;
@@ -382,37 +371,15 @@ function versatileRollSkill(seed, actor) {
     const { skillId } = seed;
     const data = getVPDataFromActor(actor);
 
-    const originalSkillElement = () => {
-        const skillInfo = actor.getSkillInfo(skillId);
-        const journal = skillInfo.journal;
-        const linkProp = journal
-            ? `<a data-tooltip="PF1.OpenAssociatedCompendiumEntry" data-action="open-compendium-entry" data-compendium-entry="${journal}" data-document-type="JournalEntry"><i class="fas fa-book"></i></a>`
-            : '';
-        const label = localize('PF1.Check', { type: skillInfo.name });
-        const vpTitle = localize('versatile-performance.title', { skill: label });
-        return `
-<span class="flavor-text">
-${linkProp}
-${vpTitle}
-</span>
-`;
-    };
 
     for (const d of data) {
         if (d.includesOverride(seed.skillId) && !actor.getFlag(MODULE_NAME, disabledKey(d.base, seed.skillId))) {
-            const baseName = actor.getSkillInfo(d.base).name;
+            if (!actor.getSkillInfo(d.base)) continue;
 
-            Hooks.once('preCreateChatMessage', (
-                /** @type {ChatMessagePF}*/ doc,
-                /** @type {object}*/ _data,
-                /** @type {object}*/ _options,
-                /** @type {string}*/ _userId,
-            ) => {
-                const { content } = doc;
-                if (!baseName || !content.includes(baseName)) {
-                    return;
-                }
-                doc.updateSource({ content: originalSkillElement() + doc.content });
+            const label = localize('PF1.Check', { type: getSkillName(actor, skillId) });
+            Hooks.once('pf1.roll.skill.configure', (rollActor, rolledId, options) => {
+                if (rollActor !== actor || rolledId !== d.base) return;
+                options.flavor = localize('versatile-performance.title', { skill: label });
             });
             seed.skillId = d.base;
             return;
@@ -430,14 +397,9 @@ Hooks.once('init', () => {
      * @returns {{ [key: SkillId]: string }}
      */
     const getPerformanceSkills = (actor) => {
-        const skills = [];
-        const perform = actor.getSkillInfo('prf');
-        for (const [subId, subS] of Object.entries(perform.subSkills ?? {})) {
-            const subSkill = foundry.utils.deepClone(subS);
-            subSkill.id = `prf.${subId}`;
-            skills.push(subSkill);
-        }
-        return skills
+        return [...actor.skills.keys()]
+            .filter((id) => id.startsWith('perform.'))
+            .map((id) => ({ id, name: getSkillName(actor, id, 'fullName') }))
             .sort((a, b) => a.name.localeCompare(b.name))
             .reduce((acc, { id, name }) => ({ ...acc, [id]: name }), {});
     }

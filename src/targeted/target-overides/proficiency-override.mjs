@@ -33,9 +33,9 @@ export class ProficiencyOverride extends BaseTargetOverride {
      * @returns { boolean }
      */
     static isInvalidItemType(item) {
-        return item instanceof pf1.documents.item.ItemAttackPF
-            || item instanceof pf1.documents.item.ItemEquipmentPF
-            || item instanceof pf1.documents.item.ItemWeaponPF;
+        return item?.type === 'attack'
+            || item?.type === 'equipment'
+            || item?.type === 'weapon';
     }
 
     /**

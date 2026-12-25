@@ -109,7 +109,7 @@ export class LanguageSettings {
 
     static {
         // register this setting once PF1 is ready so that all translation keys have already been registered before this is run
-        Hooks.once('pf1PostReady', () => {
+        Hooks.once('pf1.ready', () => {
             this.itemNameTranslationKeys.sort();
 
             registerSetting({
@@ -131,7 +131,7 @@ export class LanguageSettings {
     }
 }
 
-class ItemNameTranslationConfig extends FormApplication {
+class ItemNameTranslationConfig extends foundry.appv1.api.FormApplication {
     /** @override */
     static get defaultOptions() {
         const options = super.defaultOptions;
@@ -182,7 +182,7 @@ class ItemNameTranslationConfig extends FormApplication {
      * @param {object} formData
      */
     async _updateObject(_event, formData) {
-        const update = expandObject(formData);
+        const update = foundry.utils.expandObject(formData);
         game.settings.set(MODULE_NAME, LanguageSettings.itemNameTranslationsKey, update);
     }
 }
@@ -238,7 +238,7 @@ export class GlobalBonusSettings {
     }
 }
 
-class GlobalBonusSettingsApplication extends FormApplication {
+class GlobalBonusSettingsApplication extends foundry.appv1.api.FormApplication {
     /** @override */
     static get defaultOptions() {
         const options = super.defaultOptions;
@@ -274,8 +274,8 @@ class GlobalBonusSettingsApplication extends FormApplication {
      * @param {object} formData
      */
     async _updateObject(_event, formData) {
-        const update = expandObject(formData);
+        const update = foundry.utils.expandObject(formData);
         game.settings.set(MODULE_NAME, GlobalBonusSettings.globalBonusSettingsKey, update);
-        SettingsConfig.reloadConfirm({ world: true });
+        foundry.applications.settings.SettingsConfig.reloadConfirm({ world: true });
     }
 }

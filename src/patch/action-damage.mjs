@@ -18,6 +18,7 @@ import { truthiness } from '../util/truthiness.mjs';
  * @returns {string}
  */
 function actionDamage(action, { simplify = true, strict = true } = {}) {
+    action[MODULE_NAME] ||= {};
     if (action[MODULE_NAME].formula) return action[MODULE_NAME].formula;
 
     const actor = action.actor,
@@ -25,9 +26,9 @@ function actionDamage(action, { simplify = true, strict = true } = {}) {
         actorData = actor?.system;
 
     /** BEGIN OVERRIDE */
-    const actionData = foundry.utils.deepClone(action);
-    const actionDamageParts = [...actionData.damage.parts];
-    const actionDamageNonCritParts = [...actionData.damage.nonCritParts];
+    const actionData = action;
+    const actionDamageParts = [...action.damage.parts];
+    const actionDamageNonCritParts = [...action.damage.nonCritParts];
     /** END OVERRIDE */
 
     /** @type {Formula[]} */
@@ -53,15 +54,15 @@ function actionDamage(action, { simplify = true, strict = true } = {}) {
                 conditionals.push(...(bonusType.getConditionals(sourceItem) ?? [])
                     .flatMap(x => x)
                     .filter(truthiness)
-                    .flatMap(x => x.modifiers.map(y => y._source)));
+                    .flatMap(x => [...x.modifiers]));
                 action[MODULE_NAME].conditionals?.push(...conditionals);
             }
         );
         // todo turn this into a hook instead of calling these specific pieces of code
         const extras = [
-            getWeaponSpecializaitonConditional(item)?.modifiers.find(x => !!x)?._source,
-            getGreaterWeaponSpecializaitonConditional(item)?.modifiers.find(x => !!x)?._source,
-            getMartialFocusCondtional(item)?.modifiers.find(x => !!x)?._source,
+            getWeaponSpecializaitonConditional(item)?.modifiers.find(x => !!x),
+            getGreaterWeaponSpecializaitonConditional(item)?.modifiers.find(x => !!x),
+            getMartialFocusCondtional(item)?.modifiers.find(x => !!x),
         ].filter(truthiness);
         action[MODULE_NAME].conditionals.push(...extras);
     }
@@ -89,9 +90,9 @@ function actionDamage(action, { simplify = true, strict = true } = {}) {
                             .reduce((acc, x) => acc + x, 0);
                         /** END OVERRIDE */
                     }
-                    if (!!formula) {
+                    if (formula != 0) {
                         const newformula = pf1.utils.formula.simplify(formula, rd, { strict });
-                        if (!!newformula) parts.push(newformula);
+                        if (newformula != 0) parts.push(newformula);
                     }
                     break;
                 }
@@ -110,7 +111,7 @@ function actionDamage(action, { simplify = true, strict = true } = {}) {
     const subTargets = ['allDamage', 'attack_0'];
     const allDamageParts = conditionals
         .filter((x) => x.target === 'damage' && subTargets.includes(x.subTarget) && x.critical === 'normal' && !!x.formula)
-        .map(x => (new pf1.models.action.DamagePartModel({ formula: x.formula, types: x.damageType })));
+        .map(x => (new pf1.models.action.DamagePartModel({ formula: x.formula, types: [...(x.damageType ?? [])] })));
 
     actionDamageParts.push(...allDamageParts);
     /** END OVERRIDE */
@@ -142,7 +143,8 @@ function actionDamage(action, { simplify = true, strict = true } = {}) {
         /** END OVERRIDE */
         const ablMax = actionData.ability?.max ?? Infinity;
         const dmgAblBaseMod = Math.min(actorData?.abilities?.[dmgAbl]?.mod ?? 0, ablMax);
-        const held = actionData?.held || item?.system.held || "1h";
+        let held = actionData?.held || item?.system.held || "1h";
+        if (held === "oh" && actor?.changeFlags.has("doubleSlice")) held = "1h";
         let ablDmgMult =
             actionData.ability.damageMult ?? (isNatural ? null : pf1.config.abilityDamageHeldMultipliers[held]) ?? 1;
         if (isNatural && !(actionData.naturalAttack?.primary ?? true)) {

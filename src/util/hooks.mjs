@@ -3,6 +3,7 @@ import { MODULE_NAME } from "../consts.mjs";
 export const customGlobalHooks = /** @type {const} */ ({
     getDamageTooltipSources: `${MODULE_NAME}_getDamageTooltipSources`,
     actionUseAlterRollData: `${MODULE_NAME}_actionUseAlterRollData`,
+    actionUsePreApplyConfig: `${MODULE_NAME}_actionUsePreApplyConfig`,
     d20Roll: `${MODULE_NAME}_d20Roll`,
     getActorInitiativeFormula: `${MODULE_NAME}_getActorInitiativeFormula`,
     getConditionalParts: `${MODULE_NAME}_getConditionalParts`,

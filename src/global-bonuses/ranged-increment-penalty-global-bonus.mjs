@@ -96,66 +96,139 @@ export class RangedIncrementPenaltyGlobalBonus extends BaseGlobalBonus {
     }
 
     /**
+     * Per use, keyed by its shared data: the increment shown when the dialog opens, and whether PF1's own
+     * automatic penalty is being held back for ours.
+     *
+     * @type {WeakMap<object, { increment?: number, replacesSystem?: boolean }>}
+     */
+    static #uses = new WeakMap();
+
+    /**
+     * The range data for this use, when this bonus is on and the action has range increments
+     *
+     * @param {ActionUse} actionUse
+     */
+    static #getRangeData({ actor, shared }) {
+        if (!actor
+            || RangedIncrementPenaltyGlobalBonus.isDisabled()
+            || RangedIncrementPenaltyGlobalBonus.isDisabledForActor(actor)
+        ) {
+            return;
+        }
+        return shared?.rollData?.rb?.rangePenalty;
+    }
+
+    /**
+     * Distance to the farthest target
+     *
+     * @param {ActionUse} actionUse
+     * @param {number} range The length of one increment
+     * @returns {{ distance: number, steps: number } | undefined}
+     */
+    static #measure({ actor, token }, range) {
+        const actorToken = token || actor.getActiveTokens()[0];
+        const targets = currentTargets();
+        if (!actorToken || !targets.length) return;
+
+        const distance = Math.max(0, ...targets.map((target) => new PositionalHelper(actorToken, target).distance()));
+        return { distance, steps: Math.max(1, Math.ceil(distance / range)) };
+    }
+
+    /**
+     * Shows our increment and penalty in the dialog instead of PF1's, which don't know about the bonuses.
+     *
+     * @param {ActionUse} actionUse
+     */
+    static prepareDialogRange(actionUse) {
+        const { shared } = actionUse;
+        const data = RangedIncrementPenaltyGlobalBonus.#getRangeData(actionUse);
+        if (!data) return;
+
+        const { config, overrides } = shared;
+        if (overrides.rangeIncrementPenalty === undefined) {
+            config.rangeIncrementPenalty = data.penalty;
+        }
+        if (overrides.rangeIncrement === undefined) {
+            const measured = RangedIncrementPenaltyGlobalBonus.#measure(actionUse, data.range);
+            if (measured) {
+                config.rangeIncrement = Math.min(measured.steps, actionUse.action.range.maxIncrements || 1);
+            }
+            RangedIncrementPenaltyGlobalBonus.#uses.set(shared, { increment: config.rangeIncrement });
+        }
+    }
+
+    /**
+     * PF1 works out a penalty from the increment unless one is already set, so set 0 and add ours after.
+     *
+     * @param {ActionUse} actionUse
+     */
+    static holdSystemPenalty(actionUse) {
+        const { shared } = actionUse;
+        if (!RangedIncrementPenaltyGlobalBonus.#getRangeData(actionUse)) return;
+
+        const isSkipped = getFormData(actionUse, RangedIncrementPenaltyGlobalBonus.dialogDisableKey);
+        // NaN: the dialog's penalty box was cleared
+        const isTyped = Number.isFinite(shared.config.rangePenalty);
+        if (isTyped && !isSkipped) return;
+
+        shared.config.rangePenalty = 0;
+        const use = RangedIncrementPenaltyGlobalBonus.#uses.get(shared) ?? {};
+        RangedIncrementPenaltyGlobalBonus.#uses.set(shared, { ...use, replacesSystem: true });
+    }
+
+    /**
      * @param {ActionUse} actionUse
      */
     static addRangedPenalty(actionUse) {
-        const { actor, shared } = actionUse;
-        if (RangedIncrementPenaltyGlobalBonus.isDisabled() || RangedIncrementPenaltyGlobalBonus.isDisabledForActor(actor)) {
+        const { shared } = actionUse;
+        const use = RangedIncrementPenaltyGlobalBonus.#uses.get(shared);
+        if (use?.replacesSystem) {
+            use.replacesSystem = false;
+            shared.config.rangePenalty = undefined;
+        }
+
+        const data = RangedIncrementPenaltyGlobalBonus.#getRangeData(actionUse);
+        if (!data) {
             return;
         }
         if (getFormData(actionUse, RangedIncrementPenaltyGlobalBonus.dialogDisableKey)) {
             return;
         }
-        // The dialog's own range penalty was picked by hand and wins.
-        if (shared.config.rangePenalty) {
-            return;
-        }
-        if (!actor || !shared?.rollData?.rb) {
+        // PF1 has already applied this one: a penalty typed into the dialog.
+        if (Number.isFinite(shared.config.rangePenalty)) {
             return;
         }
 
-        const { rangePenalty } = shared.rollData.rb;
-        if (!rangePenalty) {
-            return;
+        const { maxIncrements, penalty, penaltyOffset, range } = data;
+        const { units } = actionUse.action.range;
+
+        const picked = shared.overrides.rangeIncrement
+            ?? (use?.increment !== undefined && shared.config.rangeIncrement !== use.increment ? shared.config.rangeIncrement : undefined);
+
+        let distance, steps;
+        if (picked > 0) {
+            steps = picked;
+            distance = steps * range;
         }
+        else {
+            const measured = RangedIncrementPenaltyGlobalBonus.#measure(actionUse, range);
+            if (!measured) return;
+            ({ distance, steps } = measured);
 
-        const actorToken = actionUse.token || actor.getActiveTokens()[0];
-        const targets = currentTargets();
-
-        if (!actorToken || !targets.length) {
-            return;
-        }
-
-        const { maxIncrements, penalty, penaltyOffset, range } = rangePenalty;
-
-        let distance = 0;
-        targets.forEach((target) => {
-            const d = new PositionalHelper(actorToken, target);
-            distance = Math.max(distance, d.distance());
-        });
-
-        const steps = Math.ceil(distance / range);
-
-        if (steps > maxIncrements) {
-            shared.reject = true;
-            const message = targets.length > 1
-                ? 'range-increment-error-plural'
-                : 'range-increment-error-singular';
-            const args = {
-                distance: distance.toFixed(1),
-                max: maxIncrements * range,
-                units: actionUse.action.range.units
-            };
-            ui.notifications.warn(RangedIncrementPenaltyGlobalBonus._warning(message, args));
-            return;
+            if (steps > maxIncrements) {
+                shared.reject = true;
+                const message = currentTargets().length > 1
+                    ? 'range-increment-error-plural'
+                    : 'range-increment-error-singular';
+                const args = { distance: distance.toFixed(1), max: maxIncrements * range, units };
+                ui.notifications.warn(RangedIncrementPenaltyGlobalBonus._warning(message, args));
+                return;
+            }
         }
 
         const total = -(penalty * (steps - 1) + penaltyOffset);
         if (total < 0) {
-            const args = {
-                range: distance.toFixed(1),
-                units: actionUse.action.range.units,
-            };
+            const args = { range: distance.toFixed(1), units };
             shared.attackBonus.push(`${total}[${RangedIncrementPenaltyGlobalBonus._attackLabel(RangedIncrementPenaltyGlobalBonus.bonusKey, args)}]`);
         }
     }
@@ -172,6 +245,8 @@ export class RangedIncrementPenaltyGlobalBonus extends BaseGlobalBonus {
 
     static {
         Hooks.on('renderActionDialog', RangedIncrementPenaltyGlobalBonus.addSkipRangeToDialog);
+        Hooks.on('pf1.action.init', RangedIncrementPenaltyGlobalBonus.prepareDialogRange);
+        Hooks.on(customGlobalHooks.actionUsePreApplyConfig, RangedIncrementPenaltyGlobalBonus.holdSystemPenalty);
         Hooks.on(customGlobalHooks.actionUseAlterRollData, RangedIncrementPenaltyGlobalBonus.addRangedPenalty);
         LocalHookHandler.registerHandler(localHooks.actionUseFootnotes, RangedIncrementPenaltyGlobalBonus.addSkipFootnote)
     }

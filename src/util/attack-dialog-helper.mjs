@@ -63,11 +63,10 @@ export const addCheckToAttackDialog = (
             labelElement.setAttribute('title', title);
         }
 
-        // Apply the default once per dialog; the dialog re-renders on every change, and an
-        // unticked default must stay unticked.
-        if (checked && !DialogValueTracker.has(dialog.id, key)) {
-            DialogValueTracker.track(dialog.id, key);
-        }
+        // The value lives in the use's own config, where the dialog puts it on submit anyway. The dialog
+        // re-renders on every change, and an unticked default must stay unticked.
+        const { config } = dialog.shared;
+        config[key] ??= checked;
 
         const input = document.createElement('input');
         input.setAttribute('type', 'checkbox');
@@ -77,14 +76,8 @@ export const addCheckToAttackDialog = (
             input.setAttribute('title', title);
         }
 
-        input.checked = DialogValueTracker.getTracked(dialog.id, key);
-        input.addEventListener('change', function () {
-            if (this.checked) {
-                DialogValueTracker.track(dialog.id, key);
-            } else {
-                DialogValueTracker.track(dialog.id, key, false);
-            }
-        });
+        input.checked = !!config[key];
+        input.addEventListener('change', () => { config[key] = input.checked; });
 
         labelElement.insertBefore(input, labelElement.firstChild);
         container.appendChild(labelElement);
@@ -144,71 +137,14 @@ export const addTextInputToAttackDialog = (
         input.setAttribute('name', key);
         input.setAttribute('placeholder', placeholder);
         input.setAttribute('type', 'text');
-        input.value = DialogValueTracker.getTracked(dialog.id, key) || value;
-
-        input.addEventListener('change', function () {
-            DialogValueTracker.track(dialog.id, key, this.value);
-        });
+        const { config } = dialog.shared;
+        input.value = config[key] ?? value;
+        input.addEventListener('change', () => { config[key] = input.value; });
         formFields.appendChild(input);
 
         container.after(formGroup);
         dialog.setPosition();
     }
-}
-
-/** @typedef {string} AppId */
-
-class DialogValueTracker {
-
-    /** @type {Map<AppId, Map<string, any>>} */
-    static #trackedApplications = new Map();
-
-    /**
-     * @param {AppId} id
-     * @param {string} key
-     * @param {any} value
-     */
-    static track(id, key, value = true) {
-        this.#trackedApplications.has(id)
-            ? this.#trackedApplications.get(id)?.set(key, value)
-            : this.#trackedApplications.set(id, new Map([[key, value]]));
-
-        // remove any tracked ids that are no longer on screen
-        const toRemove = [...this.#trackedApplications.keys()]
-            // @ts-ignore
-            .filter((key) => key !== id && !foundry.applications.instances.has(key));
-        for (const key of toRemove) {
-            this.#removeApp(key);
-        }
-    }
-
-    /**
-     * @param {AppId} id
-     * @param {string} key
-     */
-    static getTracked(id, key) {
-        return this.#trackedApplications.get(id)?.get(key) || false;
-    }
-
-    /**
-     * Whether the key has a value for this app, ticked or not.
-     * @param {AppId} id
-     * @param {string} key
-     */
-    static has(id, key) {
-        return !!this.#trackedApplications.get(id)?.has(key);
-    }
-
-    /**
-     * @param {AppId} id
-     * @param {string} key
-     */
-    static untrack(id, key) {
-        return !!this.#trackedApplications.get(id)?.delete(key);
-    }
-
-    /** @param {AppId} id */
-    static #removeApp(id) { this.#trackedApplications.delete(id); }
 }
 
 /**

@@ -73,7 +73,8 @@ export function createChange({
         operator,
         priority: 0,
         target,
-        ...(id ? { _id: id } : {}),
+        // PF1's id field refuses the dot in subskill ids (`knowledge.arcana`)
+        ...(id ? { _id: id.replaceAll('.', '_') } : {}),
     }, {
         parent
     });

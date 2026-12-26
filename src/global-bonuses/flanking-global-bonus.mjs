@@ -35,10 +35,13 @@ export class FlankingGlobalBonus extends BaseGlobalBonus {
      * @param {ActionUse} actionUse
      */
     static #isFlanking(actionUse) {
-        const { action, actor, shared, token } = actionUse;
+        const { action, actor } = actionUse;
         if (this.isDisabled() || this.isDisabledForActor(actor)) {
             return;
         }
+
+        const token = actionUse.token || actor?.getActiveTokens()[0];
+        if (!token) return;
 
         const targets = currentTargets();
         if (!targets.length) {

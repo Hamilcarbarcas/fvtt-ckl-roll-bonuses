@@ -13,7 +13,7 @@ import { WeaponFocus, WeaponFocusRacial } from "./weapon-focus.mjs";
  * @returns {boolean}
  */
 const isItemFocused = (actor, item) => {
-    const tags = (item.system.tags || []).map((tag) => tag.toLocaleLowerCase());
+    const tags = [...(item.system.tags ?? [])].map((tag) => tag.toLocaleLowerCase());
     const values = getCachedBonuses(actor, WeaponFocusRacial.key)
         .map(x => x.getFlag(MODULE_NAME, WeaponFocusRacial.key))
         .filter(truthiness)
@@ -71,7 +71,7 @@ Hooks.on(customGlobalHooks.itemGetAttackSources, getAttackSources);
  * @param {ActionUse} actionUse
  */
 function addWeaponFocusBonus({ actor, item, shared }) {
-    if (!actor || !item?.system.tags?.length) return;
+    if (!actor || !item?.system.tags?.size) return;
 
     const isFocused = isItemFocused(actor, item);
     if (isFocused) {

@@ -168,8 +168,8 @@ export class RelativeSizeTarget extends BaseConditionalTarget {
         const actorSizes = /** @type {ActorSize[]} */ (Object.keys(pf1.config.sizeChart));
 
         switch (specificity) {
-            case 'smallerThan': return actorSizes.slice(0, startingIndex);
-            case 'largerThan': return actorSizes.slice(startingIndex + 1);
+            case 'smallerThan': return actorSizes.slice(0, Math.max(0, startingIndex));
+            case 'largerThan': return actorSizes.slice(Math.max(0, startingIndex + 1));
             case 'exactly': return [actorSizes[startingIndex]].filter(truthiness);
             default: return [];
         }

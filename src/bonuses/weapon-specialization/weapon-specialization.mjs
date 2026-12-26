@@ -65,7 +65,7 @@ export class WeaponSpecialization extends SpecificBonus {
                     if (!actor) return;
 
                     const choice = WeaponFocus.getFocusedWeapons(actor)[0];
-                    if (choice.length) {
+                    if (choice?.length) {
                         return { [this.key]: choice };
                     }
                 }

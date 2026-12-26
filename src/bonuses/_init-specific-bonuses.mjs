@@ -33,6 +33,7 @@ import { WeaponSpecialization } from './weapon-specialization/weapon-specializat
 // import logic for joint handling
 import './inspiration/_inspiration-join.mjs';
 import './weapon-focus/_weapon-focus-shared.mjs';
+import './weapon-focus/racial-weapon-focus.mjs';
 
 // Not ported to PF1 v12, so not loaded: armor-focus/, skills/ (deprecated upstream), skill-rank-override,
 // take-ten, versatile-skill and versatile-training. Nothing here uses them. See LOCAL-CHANGES.md.

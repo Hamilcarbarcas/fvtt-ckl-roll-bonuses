@@ -68,7 +68,7 @@ export class WeaponSpecializationGreater extends SpecificBonus {
                     if (!actor) return;
 
                     const choice = WeaponSpecialization.getSpecializedWeapons(actor)[0];
-                    if (choice.length) {
+                    if (choice?.length) {
                         return { [this.key]: choice };
                     }
                 }

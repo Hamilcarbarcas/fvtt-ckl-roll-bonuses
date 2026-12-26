@@ -64,7 +64,7 @@ export class DamageMultiplierGlobalBonus extends BaseGlobalBonus {
             }
         );
 
-        const checkbox = /** @type {HTMLInputElement | undefined } */ (html.querySelector('input[name=charge]'));
+        const checkbox = /** @type {HTMLInputElement | undefined } */ (html.querySelector('input[name="config.charge"]'));
         const isCharging = checkbox?.checked;
         if (isCharging) {
             // timeout so that this checkbox is added at the end after other dynamically added checkboxes

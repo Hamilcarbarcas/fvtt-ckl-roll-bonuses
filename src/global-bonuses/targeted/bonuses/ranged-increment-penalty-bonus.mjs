@@ -59,7 +59,8 @@ export class RangedIncrementPenaltyBonus extends BaseBonus {
 
         const penaltyOffset = FormulaCacheHelper.getModuleFlagValue(source, this.#penaltyOffsetKey);
         if (penaltyOffset) {
-            rollData.rb.rangePenalty.penaltyOffset += Math.abs(penaltyOffset);
+            // a reduction, and the offset is added to the penalty
+            rollData.rb.rangePenalty.penaltyOffset -= Math.abs(penaltyOffset);
         }
     }
 

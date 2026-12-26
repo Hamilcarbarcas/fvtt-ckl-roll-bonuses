@@ -339,7 +339,7 @@ pack in the embedded-macros cleanup.
 - **Status:** Local only. A stopgap: drop it if upstream releases its own v14 version
 - **Commit:** uncommitted (2026-12-23)
 - **Files:** most of `src/`, `module.json`. No Foundry 13 support on this branch
-- **Tested:** syntax, imports and wrap targets only. Not run in Foundry yet
+- **Tested:** syntax, imports, wrap targets, and parts in Node with stand-ins. Not run in Foundry yet
 
 **Kept the same.** Flag names, the API on `game.modules.get('ckl-roll-bonuses').api`, and the
 `ckl-roll-bonuses_*` hooks, so items need no conversion here and dependent modules keep working.
@@ -371,3 +371,39 @@ Application V1, which Foundry 14 supports.
 
 **Changes to earlier entries.** Entry 9: skill ids are PF1 v12's (`craft.alchemy`). Ids saved on v13
 (`crf.alchemy`) are translated when read (`toSkillId` in `src/util/get-skills.mjs`).
+
+**Fixed in review (2026-12-25), on this branch only.**
+
+- Range penalty: PF1 v12 has its own, so ours replaces it instead of adding to it. A penalty or increment picked in the attack dialog wins (`ranged-increment-penalty-global-bonus.mjs`, new hook `actionUsePreApplyConfig`).
+- Attack dialog boxes are remembered per use, not across uses (`attack-dialog-helper.mjs`).
+- Charge multiplier finds PF1 v12's Charge box (`damage-multiplier-global-bonus.mjs`).
+- Racial Weapon Focus reads tags as a Set (`racial-weapon-focus.mjs`); see also entry 20.
+- Skill bonuses work on subskills, whose ids have a dot (`conditional-helpers.mjs`).
+- Roll Untrained removes PF1's "Untrained" note (`roll-untrained.mjs`).
+- The save DC label includes our bonus, and attack sources pass all their arguments on (`main.mjs`).
+
+## 20. Bug fixes from the Foundry 14 review
+
+- **Status:** PR candidates, each on its own
+- **Commit:** uncommitted (2026-12-25)
+- **Tested:** in Node with stand-ins for Foundry. Not run in Foundry yet
+- Both lines carry this entry. Entry 19 is the port and exists on the v14 branch only
+
+| Bonus or target | Problem | Change |
+|---|---|---|
+| Ranged Increment "Overall Penalty Reduction" (`ranged-increment-penalty-bonus.mjs`) | It made the penalty bigger | Subtracts |
+| The two ranged increment tooltips (`lang/`) | Swapped | Put right |
+| Caster Level bonus, elemental caster level (`caster-level-bonus.mjs`, `base-elemental-cl-dc.mjs`) | Lost when the check is rolled from the card's button | The action is looked up from the message (`src/util/get-action-from-roll-options.mjs`) |
+| Elemental caster level by domain (`base-elemental-cl-dc.mjs`) | Read `item.learnedAt`, which doesn't exist | Reads `item.system.learnedAt` |
+| Critical bonus hint (`crit-bonus.mjs`) | Showed the wrong value for the range | Reads the offset |
+| Vital Strike hint (`vital-strike.mjs`) | Wrong text | Uses the tooltip text |
+| Fortune and Misfortune, ranged (`fortune-handler.mjs`) | Thrown attacks were left out | Added |
+| Flanking check (`flanking-global-bonus.mjs`) | Error when the action has no token | Falls back to the actor's token, else skips |
+| While Sharing Square With (`while-sharing-square-with-target.mjs`) | Always on when no ally is in the scene; needed every ally, though the tooltip says any | Any one ally |
+| While Equipped (`while-equipped-target.mjs`) | Did nothing unless a token was targeted | No target needed |
+| Relative Size (`relative-size-target.mjs`) | A difference below Fine matched nearly every size | Stops at Fine |
+| Spell Specialization (`spell-specialization.mjs`) | With no spell chosen, every spell got +2 caster level. Exclusions saved through the API were ignored | Needs a chosen spell; reads the exclusions |
+| Fate's Favored in the attack breakdown (`fates-favored.mjs`) | Looked for the feat on the weapon, so it was never listed. The total was right | Looks on the actor |
+| Racial Weapon Focus (`_init-specific-bonuses.mjs`) | On the item sheet, but the file with its +1 and hints was never imported, so it did nothing | Imported |
+| Weapon Specialization and Greater, new item (`weapon-specialization/`) | Console error when the actor has no Weapon Focus | No error |
+| `getEnhancementBonusForAction` (`enhancement-bonus-helper.mjs`) | A single target was dropped; our callers pass lists | Kept |

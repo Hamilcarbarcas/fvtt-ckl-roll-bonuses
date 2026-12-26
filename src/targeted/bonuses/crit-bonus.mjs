@@ -283,7 +283,7 @@ export class CritBonus extends BaseBonus {
                 ? originalCritRange * 2 - 21
                 : originalCritRange;
 
-            const value = FormulaCacheHelper.getModuleFlagValue(source, this.#critMultKey);
+            const value = FormulaCacheHelper.getModuleFlagValue(source, this.#critOffsetKey);
 
             range -= value;
             range = Math.clamp(range, 2, 20);

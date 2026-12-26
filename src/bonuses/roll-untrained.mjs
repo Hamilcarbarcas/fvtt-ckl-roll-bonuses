@@ -77,6 +77,19 @@ function getSkillInfo(skillInfo, actor, _rollData) {
 }
 LocalHookHandler.registerHandler(localHooks.actorGetSkillInfo, getSkillInfo);
 
+// PF1 adds its "Untrained" note from the skill itself, not from getSkillInfo.
+Hooks.on('pf1.roll.skill.configure', (
+    /** @type {ActorPF} */ actor,
+    /** @type {SkillId} */ skillId,
+    /** @type {{ notes?: { generic?: { text: string }[] } }} */ options,
+) => {
+    const notes = options.notes?.generic;
+    if (!notes?.length || !getFlaggedSkillIdsFromActor(actor, RollSkillUntrained.key).includes(skillId)) return;
+
+    const index = notes.findIndex(({ text }) => text === localize('PF1.Untrained'));
+    if (index >= 0) notes.splice(index, 1);
+});
+
 onSkillSheetRender({
     key: RollSkillUntrained.key,
     rowCallback: (_id, li) => li.classList.remove('untrained'),

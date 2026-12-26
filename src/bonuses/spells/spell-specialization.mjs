@@ -115,12 +115,12 @@ function isSpecializedSpell(actor, spell) {
 
     const isSpecialized = sources.some((source) => {
         const value = source.getFlag(MODULE_NAME, SpellSpecialization.key);
-        const exceptions = (/** @type {string } */ (source.system.flags.dictionary[SpellSpecialization.exclusionKey]) || '')
+        const exceptions = (/** @type {string } */ (source.getFlag(MODULE_NAME, SpellSpecialization.exclusionKey) || source.system.flags.dictionary?.[SpellSpecialization.exclusionKey]) || '')
             .split(';')
             .filter(truthiness)
             .map((x) => x.trim())
             .filter(truthiness);
-        const result = matches(value) && !exceptions.some(matches);
+        const result = !!value && matches(value) && !exceptions.some(matches);
         return result;
     });
 

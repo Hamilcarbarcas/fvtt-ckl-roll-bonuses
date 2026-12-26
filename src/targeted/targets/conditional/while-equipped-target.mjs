@@ -3,7 +3,6 @@ import { MODULE_NAME } from '../../../consts.mjs';
 import { traitInput } from '../../../handlebars-handlers/trait-input.mjs';
 import { intersects } from '../../../util/array-intersects.mjs';
 import { getActorItemsByTypes } from '../../../util/get-actor-items-by-type.mjs';
-import { currentTargetedActors } from '../../../util/get-current-targets.mjs';
 import { getWeaponTypesFromActor } from '../../../util/get-weapon-types-from-actor.mjs';
 import { localizeFluentDescription } from '../../../util/localize.mjs';
 import { toArray } from '../../../util/to-array.mjs';
@@ -80,9 +79,6 @@ export class WhileEquippedTarget extends BaseConditionalTarget {
      * @returns {ItemPF[]}
      */
     static _filterToApplicableSources(actor, sources) {
-        const currentTargets = currentTargetedActors();
-        if (!currentTargets.length) return [];
-
         const bonusSources = sources.filter((source) => {
             const equipmentTypes = this.#getTypes(source);
             const equipped = this.#getEquippedChoices(actor);

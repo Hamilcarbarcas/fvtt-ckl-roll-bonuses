@@ -95,7 +95,7 @@ export class WhileSharingSquareWithTarget extends BaseConditionalTarget {
 
         const filtered = sources.filter((source) => {
             const allies = this.#allyTokens(source);
-            return allies.every((ally) => new PositionalHelper(token, ally).isSharingSquare());
+            return allies.some((ally) => new PositionalHelper(token, ally).isSharingSquare());
         })
 
         return filtered;

@@ -3,6 +3,7 @@ import { MODULE_NAME } from '../../consts.mjs';
 import { textInput } from '../../handlebars-handlers/bonus-inputs/text-input.mjs';
 import { api } from '../../util/api.mjs';
 import { FormulaCacheHelper } from '../../util/flag-helpers.mjs';
+import { getActionFromRollOptions } from '../../util/get-action-from-roll-options.mjs';
 import { localize } from '../../util/localize.mjs';
 import { signed } from '../../util/to-signed-string.mjs';
 import { BaseBonus } from './_base-bonus.mjs';
@@ -34,9 +35,7 @@ export class CasterLevelBonus extends BaseBonus {
          * @param {string} bookId
          */
         const onActorRollCL = (actor, /** @type {unknown} */ _spellcasting, rollOptions) => {
-            if (!rollOptions.messageId) return;
-
-            const action = game.messages.get(rollOptions.messageId)?.actionSource;
+            const action = getActionFromRollOptions(rollOptions);
             if (!action) return;
 
             api.utils.handleBonusesFor(

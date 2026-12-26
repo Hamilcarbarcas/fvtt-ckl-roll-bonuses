@@ -187,6 +187,7 @@ async function actionUseProcess(wrapped) {
  * @param {() => void} wrapped
  */
 async function actionUseAlterRollData(wrapped) {
+    Hooks.callAll(customGlobalHooks.actionUsePreApplyConfig, this);
     await wrapped();
     Hooks.call(customGlobalHooks.actionUseAlterRollData, this);
 }
@@ -316,8 +317,8 @@ async function actionUse_handleConditionals() {
  * @param {string} actionId
  * @this {ItemPF}
  */
-function itemGetAttackSources(wrapped, actionId) {
-    const sources = wrapped(actionId);
+function itemGetAttackSources(wrapped, ...args) {
+    const sources = wrapped(...args);
     Hooks.call(customGlobalHooks.itemGetAttackSources, this, sources);
     return sources;
 }
@@ -440,6 +441,7 @@ function itemAction_getLabels(wrapped, { rollData, isolated = false } = {}) {
         LocalHookHandler.fireHookNoReturnSync(localHooks.modifyActionLabelDC, this, seed);
         const totalDC = rollData.dc + (rollData.dcBonus ?? 0) + seed.dc;
         labels.save = game.i18n.format("PF1.DC.Threshold", { threshold: totalDC });
+        labels.saveDC = totalDC;
     }
 
     return labels;

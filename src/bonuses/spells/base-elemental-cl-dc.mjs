@@ -3,6 +3,7 @@ import { MODULE_NAME } from '../../consts.mjs';
 import { textInputAndKeyValueSelect } from "../../handlebars-handlers/bonus-inputs/text-input-and-key-value-select.mjs";
 import { intersection } from "../../util/array-intersects.mjs";
 import { FormulaCacheHelper } from "../../util/flag-helpers.mjs";
+import { getActionFromRollOptions } from "../../util/get-action-from-roll-options.mjs";
 import { getCachedBonuses } from '../../util/get-cached-bonuses.mjs';
 import { getActionDamageTypes } from '../../util/get-damage-types.mjs';
 import { customGlobalHooks } from "../../util/hooks.mjs";
@@ -138,7 +139,7 @@ export function createElementalClOrDc(bonus) {
 
         const damageTypes = getActionDamageTypes(action);
         const types = getSpellDescriptors(item);
-        const domains = Object.keys(item.learnedAt?.domain || []).map((x) => x.toLowerCase());
+        const domains = Object.keys(item.system.learnedAt?.domain || {}).map((x) => x.toLowerCase());
 
         const comparators = damageElements.flatMap((element) => [element, pf1.registry.damageTypes.get(element)?.name?.toLowerCase() || element]);
         const toFind = intersection([...damageTypes, ...types, ...domains], comparators);
@@ -246,9 +247,7 @@ export function createElementalClOrDc(bonus) {
          * @param {string} bookId
          */
         const onActorRollCL = (actor, /** @type {unknown} */ _spellcasting, rollOptions) => {
-            if (!rollOptions.messageId) return;
-
-            const action = game.messages.get(rollOptions.messageId)?.actionSource;
+            const action = getActionFromRollOptions(rollOptions);
             if (!action) return;
 
             const found = getBonusesForItem(action.item, action);

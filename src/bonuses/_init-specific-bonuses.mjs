@@ -38,6 +38,7 @@ import { WeaponSpecialization } from './weapon-specialization/weapon-specializat
 import './armor-focus/shared.mjs';
 import './inspiration/_inspiration-join.mjs';
 import './weapon-focus/_weapon-focus-shared.mjs';
+import './weapon-focus/racial-weapon-focus.mjs';
 
 // separate because its deprecated
 import './skills/init.mjs';

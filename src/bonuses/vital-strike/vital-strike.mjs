@@ -189,7 +189,7 @@ registerItemHint((hintcls, _actor, item, _data) => {
         let hint = bonus.tooltip;
         if (VitalStrike.enabledByDefault(item)) {
             hint += '\n\n';
-            hint += localize('vital-strike-enabled-current');
+            hint += localizeBonusTooltip('vital-strike-enabled-current');
         }
 
         return hintcls.create(bonus.vsHintInfo.multiplier, [], { hint, icon: bonus.vsHintInfo.icon })

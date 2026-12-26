@@ -275,6 +275,7 @@ const actionUseProcessFortune = (
             break;
         case 'rsak':
         case 'rwak':
+        case 'twak':
             fortunesToFind.push(`${attackFortune}_ranged`);
             misfortunesToFind.push(`${attackMisfortune}_ranged`);
             break;

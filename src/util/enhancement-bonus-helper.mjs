@@ -54,7 +54,7 @@ class EnhBonusResult {
 const getEnhancementBonusForAction = ({ action, ammo, targets }) => {
     targets ||= [];
     if (!Array.isArray(targets)) {
-        targets = targets ? [] : [targets];
+        targets = [targets];
     }
 
     targets = targets.map(x => x instanceof pf1.documents.actor.ActorPF ? x : x.actor).filter(truthiness);

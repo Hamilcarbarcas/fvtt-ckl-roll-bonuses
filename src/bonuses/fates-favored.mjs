@@ -73,7 +73,7 @@ registerItemHint((hintcls, _actor, item, _data) => {
  * @returns {ModifierSource[]}
  */
 function getAttackSources(item, sources) {
-    if (!item.hasItemBooleanFlag(FatesFavored.key)) return sources;
+    if (!item.actor?.hasItemBooleanFlag(FatesFavored.key)) return sources;
 
     let /** @type {ModifierSource?} */ fatesFavoredSource = null;
     sources.forEach((source) => {

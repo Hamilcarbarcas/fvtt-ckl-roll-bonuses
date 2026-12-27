@@ -182,7 +182,6 @@ export function modifiersInput({
         tooltip,
         damageTypes: pf1.registry.damageTypes.toObject(),
         conditionals: createConditionalTemplateData(),
-        hasConditionalTargets: true,
     };
 
     const div = createTemplate(templates.conditionalsInput, templateData);

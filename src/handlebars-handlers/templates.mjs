@@ -23,6 +23,7 @@ export const templates = /** @type {const} */ ({
 
     // targeted - bonuses
     conditionalsInput: `modules/${MODULE_NAME}/hbs/targeted/bonuses/conditionals-input.hbs`,
+    conditionalsList: `modules/${MODULE_NAME}/hbs/targeted/bonuses/conditionals-list.hbs`,
     damageInput: `modules/${MODULE_NAME}/hbs/targeted/bonuses/damage-input.hbs`,
     scriptCallBonus: `modules/${MODULE_NAME}/hbs/targeted/bonuses/script-call-bonus-input.hbs`,
 
@@ -40,6 +41,9 @@ export const templates = /** @type {const} */ ({
     bonusPicker: `modules/${MODULE_NAME}/hbs/bonus-picker.hbs`,
     /** bonus picker indivudal item row */
     bonusPickerItem: `modules/${MODULE_NAME}/hbs/bonus-picker-item.hbs`,
+
+    /** PF1's own partial, used by the damage inputs. PF1 only loads it for some of its windows */
+    damageTypeVisual: 'systems/pf1/templates/internal/damage-type-visual.hbs',
 
     /** label used for all bonuses that shows label, tooltip, and journal */
     label: `modules/${MODULE_NAME}/hbs/label.hbs`,

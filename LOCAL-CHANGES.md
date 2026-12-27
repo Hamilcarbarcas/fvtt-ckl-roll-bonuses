@@ -382,6 +382,11 @@ Application V1, which Foundry 14 supports.
 - Roll Untrained removes PF1's "Untrained" note (`roll-untrained.mjs`).
 - The save DC label includes our bonus, and attack sources pass all their arguments on (`main.mjs`).
 
+**Fixed in testing (2026-12-26), on this branch only.**
+
+- Items with a Conditional Modifiers bonus showed no roll bonus inputs on the Advanced tab. PF1 v12 moved the template ours included, and the error stopped every input after it. The module has its own copy now (`conditionals-list.hbs`).
+- The damage type partial is loaded by the module, because PF1 v12 only loads it for some of its windows (`templates.mjs`).
+
 ## 20. Bug fixes from the Foundry 14 review
 
 - **Status:** PR candidates, each on its own

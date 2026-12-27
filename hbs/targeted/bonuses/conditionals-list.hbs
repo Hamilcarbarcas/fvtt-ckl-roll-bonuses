@@ -1,0 +1,56 @@
+{{!-- LOCAL: copied from PF1 v11's item-action/conditionals.hbs. PF1 v12 moved it and changed the data it takes. --}}
+<ol class="conditionals form-group">
+    {{#each conditionals}}
+    <li class="conditional" data-conditional="{{_id}}">
+        <div class="flexrow" data-conditional="{{_id}}">
+            <input class="conditional-default" type="checkbox" data-tooltip="PF1.Default" {{checked default}}>
+            <input class="conditional-name" type="text" value="{{name}}" placeholder="{{localize "PF1.Name"}}" required>
+            <a class="conditional-control delete-conditional"><i class="fa-solid fa-trash" inert></i></a>
+        </div>
+
+        <ol class="conditionals form-group">
+            {{#each modifiers}}
+            <li class="conditional-modifier flexrow" data-conditional="{{../_id}}" data-modifier="{{_id}}">
+                <input class="conditional-formula formula" type="text" value="{{formula}}" placeholder="{{localize "PF1.Formula"}}" required>
+
+                <select class="conditional-target" required>
+                    {{selectOptions targets selected=target blank=""}}
+                </select>
+
+                {{#unless targetEntry.simple}}
+                {{#if (and target subTargets)}}
+                <select class="conditional-sub-target" required>
+                    {{selectOptions subTargets selected=subTarget}}
+                </select>
+                {{/if}}
+
+                {{#if (eq target "attack")}}
+                <select class="conditional-type" required>
+                    {{selectOptions conditionalModifierTypes selected=type}}
+                </select>
+                {{/if}}
+
+                {{#if (eq target "damage")}}
+                <div class="conditional-damage-type">
+                    {{> "systems/pf1/templates/internal/damage-type-visual.hbs" damage=damage}}
+                </div>
+                {{/if}}
+
+                {{#if (or (eq target "attack") (eq target "damage"))}}
+                <select class="conditional-critical" required>
+                    {{selectOptions conditionalCritical selected=critical localize=true}}
+                </select>
+                {{/if}}
+                {{/unless}}
+
+                <a class="conditional-control delete-conditional-modifier"><i class="fa-solid fa-trash" inert></i></a>
+            </li>
+            {{/each}}
+
+            <li class="flexrow"><a class="conditional-control add-conditional-modifier"><i class="fa-solid fa-plus" inert></i> {{localize "PF1.AddEffect"}}</a></li>
+        </ol>
+    </li>
+    {{/each}}
+
+    <li class="conditional flexrow"><a class="conditional-control add-conditional"><i class="fa-solid fa-plus" inert></i> {{localize "PF1.AddConditional"}}</a></li>
+</ol>

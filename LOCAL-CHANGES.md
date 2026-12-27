@@ -385,6 +385,7 @@ Application V1, which Foundry 14 supports.
 **Fixed in testing (2026-12-26), on this branch only.**
 
 - Items with a Conditional Modifiers bonus showed no roll bonus inputs on the Advanced tab. PF1 v12 moved the template ours included, and the error stopped every input after it. The module has its own copy now (`conditionals-list.hbs`).
+- **Ignore Melee Range** and **Skip Ranged Increment Checks** in the attack dialog work when ticked. Their names have dots, which PF1 v12's dialog nests on submit (`attack-dialog-helper.mjs`).
 - The damage type partial is loaded by the module, because PF1 v12 only loads it for some of its windows (`templates.mjs`).
 
 ## 20. Bug fixes from the Foundry 14 review
@@ -402,6 +403,7 @@ Application V1, which Foundry 14 supports.
 | Elemental caster level by domain (`base-elemental-cl-dc.mjs`) | Read `item.learnedAt`, which doesn't exist | Reads `item.system.learnedAt` |
 | Critical bonus hint (`crit-bonus.mjs`) | Showed the wrong value for the range | Reads the offset |
 | Vital Strike hint (`vital-strike.mjs`) | Wrong text | Uses the tooltip text |
+| Vital Strike damage (`vital-strike.mjs`, 2026-12-27) | Invalid formula when the weapon's dice already have a label (`1d8[Weapon Dice][Vital Strike]`) | Drops the dice's own label first |
 | Fortune and Misfortune, ranged (`fortune-handler.mjs`) | Thrown attacks were left out | Added |
 | Flanking check (`flanking-global-bonus.mjs`) | Error when the action has no token | Falls back to the actor's token, else skips |
 | While Sharing Square With (`while-sharing-square-with-target.mjs`) | Always on when no ally is in the scene; needed every ally, though the tooltip says any | Any one ally |

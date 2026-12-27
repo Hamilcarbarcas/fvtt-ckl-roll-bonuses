@@ -262,7 +262,8 @@ export class VitalStrikeData {
                 if (actionUse) {
                     const part = actionUse.action.damage?.parts[0];
                     const partFormula = part?.formula || '';
-                    const firstDice = getFirstTermFormula(partFormula);
+                    // the dice may carry a label of their own, and a term can only have one
+                    const firstDice = getFirstTermFormula(partFormula).replace(/\s*\[[^\]]*\]$/, '');
 
                     if (firstDice) {
                         const formula =

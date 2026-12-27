@@ -66,7 +66,7 @@ export const addCheckToAttackDialog = (
         // The value lives in the use's own config, where the dialog puts it on submit anyway. The dialog
         // re-renders on every change, and an unticked default must stay unticked.
         const { config } = dialog.shared;
-        config[key] ??= checked;
+        config[key] ??= getFormData(dialog.shared, key) ?? checked;
 
         const input = document.createElement('input');
         input.setAttribute('type', 'checkbox');
@@ -155,8 +155,9 @@ export const addTextInputToAttackDialog = (
  */
 export const getFormData = (actionUse, key) => {
     // Accepts the ActionUse or its shared data. The dialog merges every named input into `config`.
-    const formValue = (actionUse.shared ?? actionUse).config?.[key];
-    return formValue;
+    // That merge nests a name with dots (`global-bonus.dialog-disable.…`), so a plain lookup misses it.
+    const { config } = actionUse.shared ?? actionUse;
+    return config ? foundry.utils.getProperty(config, key) : undefined;
 }
 
 api.utils.addCheckToAttackDialog = addCheckToAttackDialog;

@@ -1,4 +1,4 @@
-import { HIDE_TAG_FLAG, MODULE_NAME, TAG_NAME_FLAG } from './consts.mjs';
+import { HIDE_TAG_FLAG, MODULE_NAME, TAG_ICON_FLAG, TAG_NAME_FLAG } from './consts.mjs';
 import { registerGlobalBonuses } from './global-bonuses/_init-global-bonuses.mjs';
 import { BaseBonus } from './targeted/bonuses/_base-bonus.mjs';
 import { BaseConditionalBonus } from './targeted/bonuses/conditional-bonuses.mjs/_base-conditional-bonus.mjs';
@@ -26,6 +26,29 @@ registerGlobalBonuses();
  * @returns {string}
  */
 const hintLabel = (label) => label?.replace(/\s*\([^()]*\)\s*$/, '') || label;
+
+/**
+ * LOCAL: the image a source's tags show in place of its name, or null for text.
+ *
+ * @param {ItemPF} item
+ * @returns {string | null}
+ */
+const tagIcon = (item) => {
+    const icon = item.getFlag(MODULE_NAME, TAG_ICON_FLAG);
+    return (icon === true ? item.img : icon) || null;
+};
+
+/**
+ * LOCAL: a source's tag. An icon has no room for the name, so its tooltip starts with it.
+ *
+ * @param {typeof Hint} hintcls
+ * @param {string} name
+ * @param {string} hint
+ * @param {string | null | undefined | false} icon
+ */
+const createTag = (hintcls, name, hint, icon) => icon
+    ? hintcls.create(name, ['ckl-tag-icon'], { hint: `${name}\n\n${hint}`, image: icon })
+    : hintcls.create(name, [], { hint });
 
 registerItemHint((hintcls, actor, item, _data) => {
     if (!actor || item?.actor !== actor) {
@@ -62,15 +85,16 @@ registerItemHint((hintcls, actor, item, _data) => {
     // Targets and bonus tags there, and Tag Name merges them into one tag under that name.
     const isSelfTarget = item[MODULE_NAME].targets.some((targetType) => targetType.sourceKey === 'self');
     const selfTagName = isSelfTarget && /** @type {string | undefined} */ (item.getFlag(MODULE_NAME, TAG_NAME_FLAG));
+    const selfTagIcon = isSelfTarget && tagIcon(item);
     if (isSelfTarget && item.getFlag(MODULE_NAME, HIDE_TAG_FLAG)) {
         // no source tags
     }
-    else if (selfTagName && (targetSourceHints.length || bonusSourceHints.length)) {
+    else if ((selfTagName || selfTagIcon) && (targetSourceHints.length || bonusSourceHints.length)) {
         const hint = [
             ...bonusSourceHints.map(({ label, hints }) => [label, ...hints].join('\n')),
             ...targetSourceHints,
         ].join('\n\n');
-        allHints.push(hintcls.create(selfTagName, [], { hint }));
+        allHints.push(createTag(hintcls, selfTagName || item.name, hint, selfTagIcon));
     }
     else {
         if (targetSourceHints.length) {
@@ -83,7 +107,7 @@ registerItemHint((hintcls, actor, item, _data) => {
         bonusSourceHints.forEach(({ label, hints }) => allHints.push(hintcls.create(label, [], { hint: hints.join('\n') })));
     }
 
-    /** @type {{itemName: string, bonusName: string, hints: string[]}[]} */
+    /** @type {{itemName: string, icon: string | null, bonusName: string, hints: string[]}[]} */
     const bonusHints = [];
     //register hints on targeted item
     handleBonusesFor(
@@ -98,6 +122,7 @@ registerItemHint((hintcls, actor, item, _data) => {
                 }
                 bonusHints.push({
                     itemName: sourceItem.getFlag(MODULE_NAME, TAG_NAME_FLAG) || sourceItem.name,
+                    icon: tagIcon(sourceItem),
                     bonusName: hintLabel(bonusType.label),
                     hints,
                 });
@@ -119,7 +144,10 @@ registerItemHint((hintcls, actor, item, _data) => {
                 {},
             );
         Object.entries(hints)
-            .forEach(([name, hint]) => allHints.push(hintcls.create(name, [], { hint })))
+            .forEach(([name, hint]) => {
+                const icon = bonusHints.find((x) => x.itemName === name && x.icon)?.icon;
+                allHints.push(createTag(hintcls, name, hint, icon));
+            });
     }
 
     if (item[MODULE_NAME].bonuses.some(x => x.isConditionalBonus) && !item[MODULE_NAME].targets.some(x => x.isConditionalTarget)) {

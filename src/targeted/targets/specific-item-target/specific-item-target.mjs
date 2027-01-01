@@ -38,11 +38,14 @@ export class SpecificItemTarget extends BaseTarget {
     }
 
     /**
+     * Items with an action or limited uses: a pool with no action of its own can still get more uses.
+     *
      * @param {ActorPF} actor
      * @returns {ItemPF[]}
      */
     static getItemsFromActor(actor) {
-        return actor.allItems.filter(x => x.hasAction);
+        return actor.allItems.filter(({ hasAction, system }) =>
+            hasAction || (!!system.uses?.per && system.uses.per !== 'single'));
     }
 
     /**

@@ -570,6 +570,9 @@
         "tag-name": {
             "label": "Tag Name",
             "tooltip": "Short name for this item's tags on the items it boosts. On a self-targeted item, also merges its own bonus tags into one. Blank uses the item name.",
+            "icon": "Icon",
+            "icon-tooltip": "Show this item's tags as an icon, with the name in the tooltip. Uses the item's image unless you click the icon to choose another.",
+            "icon-pick": "Choose another icon",
             "hide": "Hide",
             "hide-tooltip": "Show no tag for this item on the items it boosts, or for its bonuses on its own row if it targets itself. The bonuses still apply."
         },

@@ -467,6 +467,14 @@ form .versatile-performance-selector .form-fields {
     flex: 1 1 auto;
 }
 
+#ckl-roll-bonus-container .ckl-tag-name .form-fields > img {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    cursor: pointer;
+}
+
 #ckl-roll-bonus-container .ckl-tag-name .form-fields > label.checkbox {
     flex: 0 0 auto;
     white-space: nowrap;

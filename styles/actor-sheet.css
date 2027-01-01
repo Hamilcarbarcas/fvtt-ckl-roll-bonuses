@@ -23,3 +23,12 @@
     text-align: center;
     width: 60%;
 }
+
+/* LOCAL: a bonus source's tag shown as an icon. */
+.pf1 .item-hints.koboldworks .item-hint.ckl-tag-icon.iconized > img {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    border: none;
+    object-fit: cover;
+}

@@ -25,6 +25,7 @@ export const localHooks = /** @type {const} */ ({
     getActorSaveChanges: `${MODULE_NAME}_getActorSaveChanges`,
     getActorSkillChanges: `${MODULE_NAME}_getActorSkillChanges`,
     initItemActionRollData: `${MODULE_NAME}_initItemActionRollData`,
+    itemActionCritMultBonus: `${MODULE_NAME}_itemActionCritMultBonus`,
     itemActionCritRangeWrapper: `${MODULE_NAME}_itemActionCritRangeWrapper`,
     itemAction_damageSources: `${MODULE_NAME}_itemAction_damageSources`,
     itemActionEnhancementBonus: `${MODULE_NAME}_itemActionEnhancementBonus`,
@@ -119,6 +120,13 @@ export class LocalHookHandler {
      * @overload
      * @param {typeof localHooks.itemActionCritRangeWrapper} hook
      * @param {(value: number, action: ItemAction) => number} func
+     * @returns {void}
+     */
+
+    /**
+     * @overload
+     * @param {typeof localHooks.itemActionCritMultBonus} hook
+     * @param {(bonus: number, action: ItemAction) => number} func
      * @returns {void}
      */
 
@@ -221,6 +229,14 @@ export class LocalHookHandler {
      * @overload
      * @param {typeof localHooks.itemActionCritRangeWrapper} hook
      * @param {Formula} seed
+     * @param {ItemAction} action
+     * @returns {number}
+     */
+
+    /**
+     * @overload
+     * @param {typeof localHooks.itemActionCritMultBonus} hook
+     * @param {number} seed
      * @param {ItemAction} action
      * @returns {number}
      */

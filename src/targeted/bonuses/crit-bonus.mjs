@@ -6,7 +6,6 @@ import { textInput } from "../../handlebars-handlers/bonus-inputs/text-input.mjs
 import { handleBonusesFor } from '../../target-and-bonus-join.mjs';
 import { FormulaCacheHelper } from "../../util/flag-helpers.mjs";
 import { LocalHookHandler, localHooks } from '../../util/hooks.mjs';
-import { registerItemHint } from '../../util/item-hints.mjs';
 import { SelfTarget } from '../targets/self-target.mjs';
 import { BaseBonus } from "./_base-bonus.mjs";
 
@@ -105,6 +104,21 @@ export class CritBonus extends BaseBonus {
         LocalHookHandler.registerHandler(localHooks.itemActionCritRangeWrapper, handleItemActionCritRangeWrapper);
 
         /**
+         * @param {number} bonus
+         * @param {ItemAction} action
+         * @returns {number}
+         */
+        const addCritMult = (bonus, action) => {
+            handleBonusesFor(
+                action,
+                (bonusType, sourceItem) => { bonus += bonusType.getMultValue(sourceItem); },
+                { specificBonusType: CritBonus }
+            );
+            return bonus;
+        };
+        LocalHookHandler.registerHandler(localHooks.itemActionCritMultBonus, addCritMult);
+
+        /**
          * @param {ItemAction} action
          * @param {RollData} rollData
          */
@@ -141,49 +155,6 @@ export class CritBonus extends BaseBonus {
             rollData.action.ability.critRange = isBroken ? 20 : range;
         };
         LocalHookHandler.registerHandler(localHooks.updateItemActionRollData, updateItemActionRollData);
-
-        registerItemHint((hintcls, actor, item, _data) => {
-            if (!actor || !item?.defaultAction) return;
-
-            const isBroken = !!item.system.isBroken;
-            const action = item.defaultAction;
-
-            let hasKeen = false;
-            let offset = 0;
-            const currentRange = action.ability.critRange || 20;
-            let mult = action.ability?.critMult || 2;
-
-            /** @type {string[]} */
-            const sources = [];
-
-            handleBonusesFor(
-                action,
-                (bonusType, sourceItem) => {
-                    sources.push(sourceItem.name);
-                    hasKeen ||= bonusType.hasKeen(sourceItem);
-                    offset += bonusType.getOffsetValue(sourceItem);
-                    mult += bonusType.getMultValue(sourceItem);
-                },
-                { specificBonusType: CritBonus },
-            );
-
-            let range = hasKeen
-                ? currentRange * 2 - 21
-                : currentRange;
-            range -= offset;
-            range = Math.clamp(range, 2, 20);
-            range = isBroken ? 20 : range;
-            mult = isBroken ? 2 : mult;
-
-            if (mult === action.ability.critMult
-                && range === action.ability.critRange
-            ) return;
-
-            const rangeFormat = range === 20 ? '20' : `${range}-20`;
-            const label = `${rangeFormat}/x${mult}`;
-            const hint = hintcls.create(label, [], { hint: sources.join('\n') });
-            return hint;
-        });
 
         /**
          * @param {ActionUse} action

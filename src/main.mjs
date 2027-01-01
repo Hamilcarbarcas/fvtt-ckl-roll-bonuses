@@ -219,6 +219,18 @@ function itemActionCritRangeWrapper(wrapped) {
 }
 
 /**
+ * PF1 v12.2 asks the action for its critical multiplier and no longer reads the roll data.
+ *
+ * @param {(bonus?: number) => number | null} wrapped
+ * @this {ItemAction}
+ * @param {number} [bonus]
+ * @returns {number | null}
+ */
+function itemActionGetCritMult(wrapped, bonus = 0) {
+    return wrapped(LocalHookHandler.fireHookWithReturnSync(localHooks.itemActionCritMultBonus, bonus, this));
+}
+
+/**
  * Determines conditional parts used in an attack.
  *
  * @this {ActionUse}
@@ -702,6 +714,7 @@ Hooks.once('init', () => {
     libWrapper.register(MODULE_NAME, 'pf1.components.ChatAttack.prototype.setEffectNotesHTML', setEffectNotesHTMLWrapper, libWrapper.WRAPPER);
     libWrapper.register(MODULE_NAME, 'pf1.applications.actor.abstract.ActorSheetPF.prototype._getTooltipContext', getDamageTooltipSources, libWrapper.WRAPPER);
     libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.critRange', itemActionCritRangeWrapper, libWrapper.WRAPPER);
+    libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.getCritMult', itemActionGetCritMult, libWrapper.WRAPPER);
     libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.damageSources', itemAction_damageSources, libWrapper.WRAPPER);
     libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.enhancementBonus', itemActionEnhancementBonus, libWrapper.WRAPPER);
     libWrapper.register(MODULE_NAME, 'pf1.models.components.Action.prototype.getLabels', itemAction_getLabels, libWrapper.WRAPPER);

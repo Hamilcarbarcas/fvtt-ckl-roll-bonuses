@@ -214,12 +214,20 @@ export class PositionalHelper {
         } else {
             actions = attacker.actor.items
                 .filter((item) => item.type !== 'spell' && item.canUse && item.activeState)
-                .flatMap((item) => item.actions.contents);
+                .flatMap((item) => item.actions.contents)
+                // Owning a maneuver is not being armed. LOCAL CHANGE #21
+                .filter((action) => action.actionType !== 'mcman');
         }
         actions = actions
             .filter((action) => action.hasAttack && isMelee(undefined, action));
 
         return actions.some((action) => {
+            // No range set: normal melee reach, not unlimited. LOCAL CHANGE #21
+            if (!specificAction && !action.range?.units) {
+                const [reach] = pf1.utils.calculateRange(null, 'melee', action.getRollData());
+                return this.#isWithinRange(attacker, target, 0, reach || 0);
+            }
+
             const range = action[MODULE_NAME]?.range || { max: 0, min: 0, range: 0 };
             let { max, min, single } = range;
 

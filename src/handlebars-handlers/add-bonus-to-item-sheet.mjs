@@ -1,4 +1,4 @@
-import { HIDE_TAG_FLAG, MODULE_NAME, TAG_NAME_FLAG } from '../consts.mjs';
+import { HIDE_TAG_FLAG, MODULE_NAME, TAG_ICON_FLAG, TAG_NAME_FLAG } from '../consts.mjs';
 import { api } from '../util/api.mjs';
 import { handleJournalClick } from '../util/handle-journal-click.mjs';
 import { localize } from '../util/localize.mjs';
@@ -53,6 +53,39 @@ const addTagNameField = (section, item, canEdit) => {
         else await item.unsetFlag(MODULE_NAME, TAG_NAME_FLAG);
     });
 
+    const icon = /** @type {string | boolean | undefined} */ (item.getFlag(MODULE_NAME, TAG_ICON_FLAG));
+    const iconLabel = document.createElement('label');
+    iconLabel.classList.add('checkbox');
+    iconLabel.dataset.tooltip = localize('tag-name.icon-tooltip');
+    const useIcon = document.createElement('input');
+    useIcon.type = 'checkbox';
+    useIcon.checked = !!icon;
+    useIcon.disabled = !canEdit || hidden;
+    useIcon.addEventListener('change', async (event) => {
+        event.stopPropagation();
+        if (useIcon.checked) await item.setFlag(MODULE_NAME, TAG_ICON_FLAG, true);
+        else await item.unsetFlag(MODULE_NAME, TAG_ICON_FLAG);
+    });
+    iconLabel.append(useIcon, ` ${localize('tag-name.icon')}`);
+
+    /** @type {HTMLImageElement[]} */
+    const thumbnail = [];
+    if (icon && !hidden) {
+        const img = document.createElement('img');
+        img.src = typeof icon === 'string' ? icon : item.img;
+        if (canEdit) {
+            img.dataset.tooltip = localize('tag-name.icon-pick');
+            img.addEventListener('click', () => {
+                new foundry.applications.apps.FilePicker.implementation({
+                    type: 'image',
+                    current: typeof icon === 'string' ? icon : item.img,
+                    callback: (/** @type {string} */ path) => item.setFlag(MODULE_NAME, TAG_ICON_FLAG, path || true),
+                }).render({ force: true });
+            });
+        }
+        thumbnail.push(img);
+    }
+
     const hideLabel = document.createElement('label');
     hideLabel.classList.add('checkbox');
     hideLabel.dataset.tooltip = localize('tag-name.hide-tooltip');
@@ -63,12 +96,13 @@ const addTagNameField = (section, item, canEdit) => {
     hide.addEventListener('change', async (event) => {
         event.stopPropagation();
         input.disabled = hide.checked;
+        useIcon.disabled = hide.checked;
         if (hide.checked) await item.setFlag(MODULE_NAME, HIDE_TAG_FLAG, true);
         else await item.unsetFlag(MODULE_NAME, HIDE_TAG_FLAG);
     });
     hideLabel.append(hide, ` ${localize('tag-name.hide')}`);
 
-    fields.append(input, hideLabel);
+    fields.append(input, ...thumbnail, iconLabel, hideLabel);
     row.append(label, fields);
     section.append(row);
 }

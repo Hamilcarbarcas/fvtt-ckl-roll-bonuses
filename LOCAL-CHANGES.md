@@ -414,3 +414,86 @@ Application V1, which Foundry 14 supports.
 | Racial Weapon Focus (`_init-specific-bonuses.mjs`) | On the item sheet, but the file with its +1 and hints was never imported, so it did nothing | Imported |
 | Weapon Specialization and Greater, new item (`weapon-specialization/`) | Console error when the actor has no Weapon Focus | No error |
 | `getEnhancementBonusForAction` (`enhancement-bonus-helper.mjs`) | A single target was dropped; our callers pass lists | Kept |
+
+## 21. Maneuver items and blank ranges no longer threaten at any distance
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-12-28)
+- **Files:** `src/util/positional-helper.mjs`
+- **Tested:** not run in Foundry yet
+- On the v14 branch only
+
+**Problem.** The threat check treats an action with no range as always in reach. Combat maneuver items
+have none, so an ally with a Trip or Overrun item flanked from anywhere on the scene.
+
+**Change.** When checking what a creature threatens with in general (no specific action given):
+- combat maneuver actions are left out, since having one is not being armed;
+- any other melee action with no range uses the creature's normal melee reach.
+
+The check for the action being used is unchanged. pf1-combat-maneuvers now gives its items melee range
+(2026-12-28), so "must threaten the target" covers them.
+
+## 22. Condition target set through the API
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-12-29)
+- **Files:** `src/targeted/targets/conditional/condition-target.mjs`
+- **Tested:** in Foundry, by the Quench batch `quench-tests.mod.ckl-roll-bonuses`
+
+`ConditionTarget.configure(item, "prone")` still stored one name, but the target now reads a list, so
+every attack by the item's owner failed with an error. It stores a list, and takes one name or several.
+
+## 23. Specific Item can target a charged item with no action
+
+- **Status:** PR candidate
+- **Commit:** uncommitted (2026-12-30)
+- **Files:** `src/targeted/targets/specific-item-target/specific-item-target.mjs`
+- **Tested:** in Foundry, on a monk with Zen Devotion
+
+**Problem.** Specific Item only offered items with an action. A pool with none (Stamina Pool, Bomb,
+Chi) couldn't be picked, so a bonus to its uses, such as Extra Stamina's, had nothing to change.
+
+**Change.** Items with limited uses are offered too. Single-use items still need an action.
+
+## 24. Critical multiplier bonus on PF1 v12.2
+
+- **Status:** PR candidate (needs PF1 v12.2)
+- **Commit:** uncommitted (2026-12-31)
+- **Files:** `src/main.mjs`, `src/util/hooks.mjs`, `src/targeted/bonuses/crit-bonus.mjs`
+- **Tested:** not in Foundry
+
+**Problem.** The bonus was written into the roll data's `action.ability.critMult`. PF1 v12.2 works the
+multiplier out in the new `Action#getCritMult()`, from the action itself, so the bonus did nothing.
+
+**Change.** `getCritMult` is wrapped and the bonus added to the one PF1 passes in. PF1 still decides that a
+broken weapon is x2 and that some actions can't crit.
+
+## 25. No critical tag on the items a Critical bonus reaches
+
+- **Status:** local preference; the first problem below is a bug worth reporting
+- **Commit:** uncommitted (2026-12-31)
+- **Files:** `src/targeted/bonuses/crit-bonus.mjs`
+- **Tested:** not in Foundry
+
+**Problem.** In PF1 v12 an action that can't threaten has a null crit range, which never equalled the
+tag's fallback of 20, so every such item (most spells) was tagged 20/x2. Patrick finds the tag too
+much on other items as well.
+
+**Change.** The tag is removed. The note on the chat card, and the tag on the bonus's own source, stay.
+
+## 26. Icon tags for a bonus source
+
+- **Status:** Needs review (builds on § 14)
+- **Commit:** uncommitted (2026-12-31)
+- **Files:** `src/consts.mjs`, `src/handlebars-handlers/add-bonus-to-item-sheet.mjs`,
+  `src/target-and-bonus-join.mjs`, `styles/actor-sheet.css`, `styles/item-sheet.css`, `lang/en.json`
+- **Tested:** in Foundry by Patrick, 2026-12-31
+
+**Problem.** A source that reaches many items, such as Arcane Reservoir on every spell, repeats its
+name on every row.
+
+**Change.** An **Icon** checkbox beside Tag Name shows the tag as an image, with the name as the
+tooltip's first line. Stored as `flags.ckl-roll-bonuses.tag-icon`: `true` follows the item's own image,
+a path is one picked by clicking the thumbnail. Sources that share a Tag Name share the first one's
+icon. On a self-targeted item it merges the row's tags into one, as a Tag Name does. Item Hints'
+"Iconize hints" setting turned off shows the name as text again.

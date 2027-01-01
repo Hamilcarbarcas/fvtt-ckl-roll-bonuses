@@ -5,6 +5,7 @@ import { traitInput } from '../../../handlebars-handlers/trait-input.mjs';
 import { currentTargetedActors } from '../../../util/get-current-targets.mjs';
 import { listFormat } from '../../../util/list-format.mjs';
 import { localize, localizeFluentDescription } from '../../../util/localize.mjs';
+import { toArray } from '../../../util/to-array.mjs';
 import { truthiness } from '../../../util/truthiness.mjs';
 import { BaseConditionalTarget } from './_base-conditional.target.mjs';
 
@@ -115,7 +116,7 @@ export class ConditionTarget extends BaseConditionalTarget {
      * @inheritdoc
      * @override
      * @param {ItemPF} item
-     * @param {keyof Conditions} condition
+     * @param {ArrayOrSelf<keyof Conditions>} condition
      * @param {TargetOption} [targetOrSelf]
      * @returns {Promise<void>}
      */
@@ -124,7 +125,7 @@ export class ConditionTarget extends BaseConditionalTarget {
             system: { flags: { boolean: withBooleanFlags(item, this.key) } },
             flags: {
                 [MODULE_NAME]: {
-                    [this.key]: condition || '',
+                    [this.key]: toArray(condition),
                     [this.#targetKey]: targetOrSelf,
                 },
             },
